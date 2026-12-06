@@ -174,13 +174,6 @@ public final class NotesMirror: @unchecked Sendable {
     // A folder whose every known file vanished is more likely unmounted or replaced than emptied: start over
     // rather than delete every note.
     if files.isEmpty, index.entries.count > 3 { index.entries = [:] }
-    // So is a vault without a trace of any note the folder was synced with, not even a deletion's row: it started over
-    // (a new vault, a lost key, a review build's vault in memory) rather than every note was deleted elsewhere. Start
-    // over then too: the files go to it as new notes instead of being deleted (a relaunch of the review build emptied
-    // Markdown's notes folder).
-    if index.entries.count > 3, let ids = try? Set(store.allIDs()), !index.entries.keys.contains(where: ids.contains) {
-      index.entries = [:]
-    }
 
     // Files by note id: the extended attribute, else the path the id had last time.
     var byID: [String: LocalFile] = [:]
@@ -204,6 +197,15 @@ public final class NotesMirror: @unchecked Sendable {
     // takes an old entry: a missing one says nothing about a folder that may not be the same.
     for (id, file) in byID where index.entries[id] == nil && file.id == id {
       if let entry = movedEntries[id], entry.path == file.path { index.entries[id] = entry }
+    }
+
+    // A vault without a trace of any note the folder was synced with, not even a deletion's row, started over (a new
+    // vault, a lost key, a review build's vault in memory) rather than every note was deleted elsewhere: like the
+    // vanished folder above, start over, and the files go to it as new notes instead of being deleted (relaunching or
+    // updating Markdown's review build emptied its notes folder). After the moved folder's entries: an update moves
+    // the container, and those are the entries that would delete the files.
+    if index.entries.count > 3, let ids = try? Set(store.allIDs()), !index.entries.keys.contains(where: ids.contains) {
+      index.entries = [:]
     }
 
     // A note written where another note's file still is, when that file moves or goes in this pass (renamed on

@@ -281,6 +281,26 @@ struct NotesMirrorTests {
     #expect(try notes(fresh).map(\.name) == ["a", "b", "c", "d"])
   }
 
+  @Test func aVaultStartedOverAfterTheContainerMovedDeletesNothing() throws {
+    let (mirror, _, folder) = try make()
+    for name in ["a", "b", "c", "d"] { try write(name, "\(name).md", in: folder) }
+    mirror.reconcileNow()
+    mirror.stop()
+    // The app was updated (iOS moves its container, the mirror's state with it) and its vault started over.
+    let root = folder.deletingLastPathComponent()
+    let moved = root.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.moveItem(at: root, to: moved)
+    let fresh = try VaultStore(
+      directory: moved.appendingPathComponent("vault 2"), keys: keys, deviceID: "mac", notifier: nil, owner: "mac")
+    let movedFolder = moved.appendingPathComponent("Notes")
+    let again = NotesMirror(folder: movedFolder, store: fresh, keys: keys, stateDirectory: moved.appendingPathComponent("state"))
+    again.usesTrash = false
+    let report = again.reconcileNow()
+    #expect(report.removedFiles == 0)
+    #expect(try read("a.md", in: movedFolder) == "a")
+    #expect(try notes(fresh).map(\.name) == ["a", "b", "c", "d"])
+  }
+
   @Test func allNotesDeletedElsewhereStillDeleteTheirFiles() throws {
     let (mirror, store, folder) = try make()
     for name in ["a", "b", "c", "d"] { try write(name, "\(name).md", in: folder) }
