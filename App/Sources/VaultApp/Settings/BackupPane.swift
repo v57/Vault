@@ -94,7 +94,7 @@ private struct ExportBackupSheet: View {
         SecureField("The same again", text: $again).kitField()
       }
       Text("Write the passphrase down and keep it apart from the file. There’s no way to open the backup without it.")
-        .kitFont(.caption).foregroundStyle(.secondary)
+        .kitFont(.caption).foregroundStyle(.kitSecondary)
     } footer: {
       SheetStatus(
         status ?? problem ?? String(localized: "Ready"), systemImage: failed ? "xmark.octagon" : "lock",

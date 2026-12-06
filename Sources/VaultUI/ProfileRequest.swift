@@ -126,7 +126,7 @@ struct VaultProfileOptionSheet: View {
       Avatar(name: profile.name, kind: .person, hue: account.hue, size: 32)
     } content: {
       Text(option.help)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.kitSecondary)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     } footer: {

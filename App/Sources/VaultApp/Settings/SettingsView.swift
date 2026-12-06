@@ -166,7 +166,7 @@ private struct SyncPane: View {
           VStack(alignment: .leading, spacing: 12) {
             ForEach(replaced) { value in
               VStack(alignment: .leading, spacing: 2) {
-                Text(value.secret).font(.caption).foregroundStyle(.secondary)
+                Text(value.secret).font(.caption).foregroundStyle(.kitSecondary)
                 Text(String(data: value.value, encoding: .utf8) ?? value.value.base64EncodedString())
                   .font(.body.monospaced()).textSelection(.enabled)
               }
