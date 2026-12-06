@@ -27,7 +27,11 @@ public enum VaultICloud {
 
   /// Whether the user turned iCloud off on this device. Read from disk each time, so another app's change counts at once.
   public static var isOff: Bool {
-    FileManager.default.fileExists(atPath: VaultConfiguration.iCloudOffFile.path)
+    #if REVIEW_DEMO_VAULT
+      return true
+    #else
+      return FileManager.default.fileExists(atPath: VaultConfiguration.iCloudOffFile.path)
+    #endif
   }
 
   /// Turns iCloud off or on for every v57 app on this device.

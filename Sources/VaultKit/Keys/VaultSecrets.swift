@@ -18,8 +18,17 @@ public enum VaultSecrets {
   static let vaultOnlyKeychain = VaultKeychain(service: "dev.v57.secrets", accessGroup: VaultConfiguration.secretsGroup)
 
   private static let lock = NSLock()
-  nonisolated(unsafe) private static var _backing: any VaultSecretBacking = VaultSecretTiers.forThisApp(
-    shared: keychain, vaultOnly: vaultOnlyKeychain)
+  nonisolated(unsafe) private static var _backing: any VaultSecretBacking = {
+    #if REVIEW_DEMO_VAULT
+      // An App Review recording build (`'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) REVIEW_DEMO_VAULT'`): the app
+      // starts as a reviewer's first launch does, on a vault of its own in memory with iCloud off (`VaultICloud.isOff`),
+      // so the recording phone's own records never show and nothing reaches its iCloud.
+      VaultPersonalIdentity.useInMemoryStore()
+      return MemorySecretBacking()
+    #else
+      return VaultSecretTiers.forThisApp(shared: keychain, vaultOnly: vaultOnlyKeychain)
+    #endif
+  }()
 
   /// The system store secrets go to off Apple platforms, for a sentence ("Saved in \(placeName)"): the Credential
   /// Manager on Windows, the login keyring (Secret Service) on Linux; nil on Apple platforms, whose screens name the
