@@ -264,6 +264,32 @@ struct NotesMirrorTests {
     #expect(try read("a.md", in: folder) == "a")
   }
 
+  @Test func aVaultStartedOverDeletesNothing() throws {
+    let (mirror, _, folder) = try make()
+    for name in ["a", "b", "c", "d"] { try write(name, "\(name).md", in: folder) }
+    mirror.reconcileNow()
+    mirror.stop()
+    // Another vault (a new one, a lost key) under the same folder and the same mirror state.
+    let root = folder.deletingLastPathComponent()
+    let fresh = try VaultStore(
+      directory: root.appendingPathComponent("vault 2"), keys: keys, deviceID: "mac", notifier: nil, owner: "mac")
+    let again = NotesMirror(folder: folder, store: fresh, keys: keys, stateDirectory: root.appendingPathComponent("state"))
+    again.usesTrash = false
+    let report = again.reconcileNow()
+    #expect(report.removedFiles == 0)
+    #expect(try read("a.md", in: folder) == "a")
+    #expect(try notes(fresh).map(\.name) == ["a", "b", "c", "d"])
+  }
+
+  @Test func allNotesDeletedElsewhereStillDeleteTheirFiles() throws {
+    let (mirror, store, folder) = try make()
+    for name in ["a", "b", "c", "d"] { try write(name, "\(name).md", in: folder) }
+    mirror.reconcileNow()
+    for note in try notes(store) { try store.delete(id: note.id) }
+    let report = mirror.reconcileNow()
+    #expect(report.removedFiles == 4)
+  }
+
   @Test func otherFilesSyncAsAttachments() throws {
     let (mirror, store, folder) = try make()
     let image = Data([0x89, 0x50, 0x4E, 0x47, 1, 2, 3])
