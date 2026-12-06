@@ -51,7 +51,33 @@ struct LoginsView: View {
     let all = app.vault.logins
     let withCodes = all.filter(\.hasOneTimeCode).count
     ListAndInspector(name: "logins") {
-      VStack(spacing: 0) {
+      KitList(selection: Binding(
+        get: { listSelection ?? app.selectedLogin },
+        set: { value in
+          listSelection = value
+          app.selectedLogin = value.map { $0.hasPrefix("fav:") ? String($0.dropFirst(4)) : $0 }
+          if idiom == .phone { pushed = app.selectedLogin }
+        }
+      )) {
+        let favorites = logins.filter(\.favorite)
+        if filter == .all, search.isEmpty, !favorites.isEmpty {
+          KitSection("Favorites", meta: [favorites.count.loginsLabel, String(localized: "pinned on every device")], systemImage: "star", hue: .yellow) {
+            ForEach(favorites) { LoginRow(login: $0, value: "fav:" + $0.id) }
+          }
+        }
+        KitSection(
+          filter == .all ? "All Logins" : "\(filter.title)",
+          meta: [logins.count.loginsLabel, idiom == .phone ? String(localized: "\(logins.filter(\.hasOneTimeCode).count) with codes") : String(localized: "\(logins.filter(\.hasOneTimeCode).count) with one-time codes"),
+                 sharedCount(logins) > 0 && idiom != .phone ? String(localized: "\(sharedCount(logins)) shared") : ""],
+          systemImage: "key.horizontal"
+        ) {
+          ForEach(logins) { LoginRow(login: $0) }
+          if logins.isEmpty {
+            Text(search.isEmpty ? "No logins yet." : "No logins match “\(search)”.").kitFont(.caption).padding(8)
+          }
+        }
+      }
+      .kitEdgeBar(.top) {
         HStack {
           if idiom == .phone {
             KitSegmented(selection: $filter, options: [LoginFilter.all, .favorites, .withCodes].map { ($0.title, $0) })
@@ -65,32 +91,6 @@ struct LoginsView: View {
         }
         .padding(.horizontal, KitMetrics.gutter + 4)
         .padding(.vertical, 6)
-        KitList(selection: Binding(
-          get: { listSelection ?? app.selectedLogin },
-          set: { value in
-            listSelection = value
-            app.selectedLogin = value.map { $0.hasPrefix("fav:") ? String($0.dropFirst(4)) : $0 }
-            if idiom == .phone { pushed = app.selectedLogin }
-          }
-        )) {
-          let favorites = logins.filter(\.favorite)
-          if filter == .all, search.isEmpty, !favorites.isEmpty {
-            KitSection("Favorites", meta: [favorites.count.loginsLabel, String(localized: "pinned on every device")], systemImage: "star", hue: .yellow) {
-              ForEach(favorites) { LoginRow(login: $0, value: "fav:" + $0.id) }
-            }
-          }
-          KitSection(
-            filter == .all ? "All Logins" : "\(filter.title)",
-            meta: [logins.count.loginsLabel, idiom == .phone ? String(localized: "\(logins.filter(\.hasOneTimeCode).count) with codes") : String(localized: "\(logins.filter(\.hasOneTimeCode).count) with one-time codes"),
-                   sharedCount(logins) > 0 && idiom != .phone ? String(localized: "\(sharedCount(logins)) shared") : ""],
-            systemImage: "key.horizontal"
-          ) {
-            ForEach(logins) { LoginRow(login: $0) }
-            if logins.isEmpty {
-              Text(search.isEmpty ? "No logins yet." : "No logins match “\(search)”.").kitFont(.caption).padding(8)
-            }
-          }
-        }
       }
       .paneStatusBar(systemImage: "icloud", status: app.isDemo || app.vault.sync?.isRunning == true ? .done : .idle) {
         Text(app.isDemo || app.vault.sync?.isRunning == true ? "Synced through iCloud \(RelativeTime.short(app.lastSync ?? .now.addingTimeInterval(-60)))" : "On this device")

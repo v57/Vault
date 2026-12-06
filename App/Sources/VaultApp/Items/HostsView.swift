@@ -37,14 +37,7 @@ struct HostsView: View {
   var body: some View {
     let all = app.vault.hosts
     ListAndInspector(name: "hosts") {
-      VStack(spacing: 0) {
-        HStack {
-          KitSegmented(selection: $filter)
-          Spacer()
-          if idiom != .phone { Text("Shared with Shell and Database").kitFont(.caption) }
-        }
-        .padding(.horizontal, KitMetrics.gutter + 4)
-        .padding(.vertical, 6)
+      Group {
         if idiom == .phone {
           KitList(selection: Binding(get: { pushed }, set: { pushed = $0 })) {
             KitSection("Hosts", meta: [hosts.count.hostsLabel, String(localized: "shared with Shell and Database")], systemImage: "server.rack") {
@@ -59,6 +52,15 @@ struct HostsView: View {
           KitGrid(hosts, columns: columns, selection: $selection)
             .padding(.horizontal, KitMetrics.gutter)
         }
+      }
+      .kitEdgeBar(.top) {
+        HStack {
+          KitSegmented(selection: $filter)
+          Spacer()
+          if idiom != .phone { Text("Shared with Shell and Database").kitFont(.caption) }
+        }
+        .padding(.horizontal, KitMetrics.gutter + 4)
+        .padding(.vertical, 6)
       }
       .paneStatusBar(systemImage: "icloud", status: .done) {
         Text(all.count.hostsLabel)

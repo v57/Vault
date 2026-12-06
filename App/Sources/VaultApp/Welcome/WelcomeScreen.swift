@@ -15,20 +15,19 @@ struct WelcomeScreen: View {
   var body: some View {
     if idiom == .phone {
       // iPhone board 05: the first screen, full height, until the keys are here and "Open Vault".
-      VStack(spacing: 0) {
-        welcome
-        if !app.isWaitingForKeys {
-          Button { onOpen?() } label: {
-            Text("Open Vault").frame(maxWidth: .infinity)
+      welcome
+        .kitEdgeBar(.bottom, ground: .secondary) {
+          if !app.isWaitingForKeys {
+            Button { onOpen?() } label: {
+              Text("Open Vault").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.kitPrimary)
+            .controlSize(.large)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
           }
-          .buttonStyle(.kitPrimary)
-          .controlSize(.large)
-          .padding(.horizontal, 20)
-          .padding(.bottom, 12)
-          .background(.kitPanel)
         }
-      }
-      .background(.kitPanel)
+        .background(.kitPanel)
     } else {
       // Named by the kit's toolbar, so there's no system title bar (or iPad large title) over the welcome.
       welcome

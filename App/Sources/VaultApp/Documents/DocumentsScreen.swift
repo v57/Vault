@@ -91,8 +91,7 @@ private struct DocumentLibrary: View {
     let pages = all.reduce(0) { $0 + $1.fileIDs.count }
     let people = Set(all.map(\.holder).filter { !$0.isEmpty }).count
     ListAndInspector(name: "documents") {
-      VStack(spacing: 0) {
-        filterBar
+      Group {
         if all.isEmpty && search.isEmpty {
           emptyLibrary
         } else if showsList && idiom != .phone {
@@ -108,6 +107,9 @@ private struct DocumentLibrary: View {
             }
           }
         }
+      }
+      .kitEdgeBar(.top) {
+        filterBar
       }
       .paneStatusBar(systemImage: "lock", hue: .green, status: .done) {
         Text("Pages encrypted on this \(ThisDevice.word)")
