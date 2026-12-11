@@ -34,10 +34,11 @@ public struct VaultImportSheet: View {
 
   /// `app` names the app showing it, for the explanation; `alternative` is another way to take the drop; `onAdd`
   /// gets what was added (after the vault has it). With `decide`, Add saves nothing: `decide` gets what was ticked,
-  /// for an app that saves it along with its own (Git, its repositories and the groups for both, in one go).
+  /// for an app that saves it along with its own (Git, its repositories and the groups for both, in one go). `onAdd`
+  /// comes first so a trailing closure is `onAdd` (it was `decide`, and Add saved nothing in Code, Markdown and Dev).
   public init(
     _ offer: VaultImportOffer, vault: Vault = Vaults.shared.personal, app: String? = nil,
-    alternative: Alternative? = nil, decide: (([URL]) -> Void)? = nil, onAdd: @escaping ([URL]) -> Void = { _ in }
+    alternative: Alternative? = nil, onAdd: @escaping ([URL]) -> Void = { _ in }, decide: (([URL]) -> Void)? = nil
   ) {
     self.offer = offer
     self.vault = vault
