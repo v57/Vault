@@ -50,6 +50,15 @@ public enum VaultIdentity {
   public static func key() throws -> SecureEnclave.P256.Signing.PrivateKey {
     lock.lock()
     defer { lock.unlock() }
+    #if REVIEW_DEMO_VAULT
+      // A recording build (`VaultSecrets`): a key of the run's own, in memory. The device's key in the keychain is never
+      // read, made or used, and no keychain dialog can come up.
+      if let cached { return cached }
+      guard SecureEnclave.isAvailable else { throw IdentityError.secureEnclaveUnavailable }
+      let demo = try SecureEnclave.P256.Signing.PrivateKey()
+      cached = demo
+      return demo
+    #endif
     #if canImport(LocalAuthentication)
       if let presenceBlob { return try bound(presenceBlob) }
     #endif
@@ -100,6 +109,9 @@ public enum VaultIdentity {
   /// trust it keep working: an app that had its own key before the vault (Shell) hands it over once. Does
   /// nothing when the device already has a vault key.
   public static func adopt(_ blob: Data) throws {
+    #if REVIEW_DEMO_VAULT
+      return
+    #endif
     lock.lock()
     defer { lock.unlock() }
     guard (try keychain.read(account, options: .thisDevice)) == nil else { return }
@@ -120,7 +132,11 @@ public enum VaultIdentity {
 
   /// Whether the key exists (without making it).
   public static var exists: Bool {
-    (try? keychain.read(account, options: .thisDevice)) != nil
+    #if REVIEW_DEMO_VAULT
+      return lock.withLock { cached != nil }
+    #else
+      return (try? keychain.read(account, options: .thisDevice)) != nil
+    #endif
   }
 
   // MARK: SSH formats
@@ -279,7 +295,9 @@ extension VaultIdentity {
 
   /// Whether this device's key was made to need the user. False for a key made before that, and with no key yet. Doesn't make one.
   public static var asksForPresence: Bool {
-    #if canImport(LocalAuthentication)
+    #if REVIEW_DEMO_VAULT
+      return false
+    #elseif canImport(LocalAuthentication)
       lock.lock()
       defer { lock.unlock() }
       if presenceBlob != nil { return true }
