@@ -67,10 +67,13 @@ enum DemoVault {
 
   private static func seed(store: VaultStore, air: VaultStore, pad: VaultStore, keys: VaultKeyProvider, root: URL) throws {
     // Devices: each with its own Secure Enclave key, published so the others can add it to servers.
+    // This device's key carries its demo name as the name the user gave it (`customName`), so the vault calls this
+    // device by it everywhere: with the system's name, the first load republished the key under the real device's
+    // name ("<name>'s MacBook Pro"), and Changes and Devices showed it.
     if thisDevice != studioDevice {
-      try store.save(VaultDeviceKey(id: thisDevice, deviceName: "iPhone", publicKey: keyLine("iphone", "iPhone"), platform: "iOS", updated: day(10, 20)))
+      try store.save(VaultDeviceKey(id: thisDevice, deviceName: "iPhone", customName: "iPhone", publicKey: keyLine("iphone", "iPhone"), platform: "iOS", updated: day(10, 20)))
     }
-    try store.save(VaultDeviceKey(id: studioDevice, deviceName: "Studio Mac", publicKey: keyLine("studio", "Studio Mac"), platform: "macOS", updated: day(9, 30)))
+    try store.save(VaultDeviceKey(id: studioDevice, deviceName: "Studio Mac", customName: thisDevice == studioDevice ? "Studio Mac" : nil, publicKey: keyLine("studio", "Studio Mac"), platform: "macOS", updated: day(9, 30)))
     try store.save(VaultDeviceKey(id: airDevice, deviceName: "MacBook Air", publicKey: keyLine("air", "MacBook Air"), platform: "macOS", updated: day(9, 30)))
     try store.save(VaultDeviceKey(id: padDevice, deviceName: "iPad Pro", publicKey: keyLine("ipad", "iPad Pro"), platform: "iOS", updated: day(10, 2)))
 
