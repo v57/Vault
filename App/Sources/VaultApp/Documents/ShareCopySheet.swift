@@ -79,6 +79,8 @@ struct ShareCopySheet: View {
             }
             Text("Once it’s sent, a copy can’t be taken back. Vault keeps a note of who got which copy.")
               .kitFont(.caption)
+              // Wraps: the sheet's column cut it to one line ("Vault keeps a not…") on the Mac.
+              .fixedSize(horizontal: false, vertical: true)
           }
           .frame(maxWidth: idiom == .phone ? .infinity : 320)
         }
