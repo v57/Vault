@@ -18,7 +18,12 @@ enum DemoVault {
   static func make() -> AppModel {
     VaultSecrets.useInMemoryStore()
     VaultPersonalIdentity.useInMemoryStore()
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent("VaultDemo", isDirectory: true)
+    var root = FileManager.default.temporaryDirectory.appendingPathComponent("VaultDemo", isDirectory: true)
+    #if DEBUG
+      // `--demo-folder <path>`: the demo vault there instead (a recording's own home, so the Decrypt sheet shows
+      // "~/…" rather than this Mac's temporary folder).
+      if let path = LaunchOptions.value("--demo-folder") { root = URL(fileURLWithPath: path, isDirectory: true).appendingPathComponent("VaultDemo", isDirectory: true) }
+    #endif
     try? FileManager.default.removeItem(at: root)
     let keys = MemoryKeyProvider()
     do {
@@ -42,9 +47,14 @@ enum DemoVault {
         vault: vault, isDemo: true, folders: folders, remotes: remotes, sharing: sharing, recovery: DemoRecovery(),
         hubs: DemoHubs(vault: vault))
       model.lastSync = .now.addingTimeInterval(-70)
-      // atlas-design is decrypted for other apps, with 24 minutes left.
+      // atlas-design is decrypted for other apps, with 24 minutes left (Debug: `--demo-lock-in <seconds>`, so a
+      // recording sees it lock itself without waiting the shortest real choice, 15 minutes).
+      var lockIn: TimeInterval = 24 * 60 + 20
+      #if DEBUG
+        if let seconds = LaunchOptions.value("--demo-lock-in").flatMap(TimeInterval.init), seconds > 0 { lockIn = seconds }
+      #endif
       if let design = vault.folders.first(where: { $0.name == "atlas-design" }) {
-        try? folders.decrypt(design.id, for: 24 * 60 + 20)
+        try? folders.decrypt(design.id, for: lockIn)
       }
       return model
     } catch {
