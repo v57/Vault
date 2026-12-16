@@ -224,7 +224,7 @@ private struct RecordsCard: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    let iCloud = app.isDemo || app.vault.sync?.isRunning == true
+    let iCloud = app.syncsThroughICloud
     let hubs = app.hubs.hubs.filter(\.syncsRecords)
     let sources = (iCloud ? ["iCloud"] : []) + hubs.map(\.name)
     KitSection(

@@ -114,7 +114,7 @@ private struct DocumentLibrary: View {
       .paneStatusBar(systemImage: "lock", hue: .green, status: .done) {
         Text("Pages encrypted on this \(ThisDevice.word)")
         let synced = app.lastSync.map { RelativeTime.short($0) } ?? (app.isDemo ? String(localized: "1 min ago") : String(localized: "not synced yet"))
-        Text(app.isDemo || vault.sync?.isRunning == true ? "synced through iCloud \(synced)" : "on this device")
+        Text(app.syncsThroughICloud ? "synced through iCloud \(synced)" : "on this device")
           .foregroundStyle(.kitSecondary)
         Text(vault.documents.count.documentsLabel).foregroundStyle(.kitSecondary)
       }

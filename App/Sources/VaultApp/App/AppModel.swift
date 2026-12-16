@@ -435,9 +435,12 @@ final class AppModel {
     deviceVault.deviceKeys.first { $0.id == id }?.deviceName ?? (id == vault.deviceID ? KitDevice.name : nil)
   }
 
+  /// Whether the vault syncs through iCloud, as the status lines say. The demo claims it only where iCloud exists.
+  var syncsThroughICloud: Bool { vault.sync?.isRunning == true || (isDemo && VaultICloud.isSupported) }
+
   /// "iCloud · 3 devices", the sidebar's status.
   var cloudSummary: String {
-    vault.sync?.isRunning == true || isDemo
+    syncsThroughICloud
       ? String(localized: "iCloud · \(devices.count.devicesLabel)") : String(localized: "On this \(KitDevice.name)")
   }
 

@@ -92,8 +92,8 @@ struct LoginsView: View {
         .padding(.horizontal, KitMetrics.gutter + 4)
         .padding(.vertical, 6)
       }
-      .paneStatusBar(systemImage: "icloud", status: app.isDemo || app.vault.sync?.isRunning == true ? .done : .idle) {
-        Text(app.isDemo || app.vault.sync?.isRunning == true ? "Synced through iCloud \(RelativeTime.short(app.lastSync ?? .now.addingTimeInterval(-60)))" : "On this device")
+      .paneStatusBar(systemImage: "icloud", status: app.syncsThroughICloud ? .done : .idle) {
+        Text(app.syncsThroughICloud ? "Synced through iCloud \(RelativeTime.short(app.lastSync ?? .now.addingTimeInterval(-60)))" : "On this device")
         Text(all.count.loginsLabel).foregroundStyle(.kitSecondary)
       }
     } inspector: {
