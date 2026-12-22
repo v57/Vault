@@ -126,7 +126,8 @@ struct AddDocumentSheet: View {
       SheetFooterButtons(
         saveTitle: existing == nil ? String(localized: "Add Document") : String(localized: "Save"),
         canSave: !info.isReading && (existing != nil || !info.pages.isEmpty || !title.isEmpty),
-        status: app.devices.count == 1 ? String(localized: "Encrypted, synced through iCloud") : String(localized: "Encrypted, synced to your \(app.devices.count) devices"), onSave: save)
+        status: !app.syncsThroughICloud ? String(localized: "Encrypted, on this device")
+          : app.devices.count == 1 ? String(localized: "Encrypted, synced through iCloud") : String(localized: "Encrypted, synced to your \(app.devices.count) devices"), onSave: save)
     }
     .onAppear(perform: load)
     .onChange(of: info.suggestion) { _, suggestion in apply(suggestion) }
