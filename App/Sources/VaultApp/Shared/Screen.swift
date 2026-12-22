@@ -179,9 +179,9 @@ struct LinkRow: View {
 
 /// This device as the screens name it: "This Mac", "this iPad", "This iPhone".
 enum ThisDevice {
-  @MainActor static var word: String { KitDevice.name }
+  @MainActor static var word: String { KitDevice.nameInSentence }
 
   @MainActor static var system: String { KitDevice.name == "iPad" ? "iPadOS" : VaultDevice.platform }
 
-  @MainActor static var isTouch: Bool { KitDevice.name == "iPhone" || KitDevice.name == "iPad" }
+  @MainActor static var isTouch: Bool { ["iPhone", "iPad", "Phone", "Tablet"].contains(KitDevice.name) }
 }

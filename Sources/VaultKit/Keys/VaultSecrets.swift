@@ -31,9 +31,8 @@ public enum VaultSecrets {
   }()
 
   /// The system store secrets go to off Apple platforms, for a sentence ("Saved in \(placeName)"): the Credential
-  /// Manager on Windows, the login keyring (Secret Service) on Linux, the Android Keystore; nil on Apple platforms, whose screens name the
-  /// keychain and iCloud Keychain themselves. There other programs of the user can read the items (README, "Off Apple
-  /// platforms").
+  /// Manager on Windows, the login keyring (Secret Service) on Linux, the Android Keystore; nil on Apple
+  /// platforms, whose screens name the keychain and iCloud Keychain themselves.
   public static var placeName: String? {
     #if os(Windows)
       String(localized: "Credential Manager")
@@ -43,6 +42,16 @@ public enum VaultSecrets {
       "Android Keystore"
     #else
       nil
+    #endif
+  }
+
+  /// Whether other programs of the user can read the items in that store (README, "Off Apple platforms"). Android keeps
+  /// each app's keys and files to that app.
+  public static var isOpenToOtherPrograms: Bool {
+    #if os(Windows) || os(Linux)
+      true
+    #else
+      false
     #endif
   }
 

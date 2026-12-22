@@ -23,7 +23,11 @@ struct NewItemSheet: View {
   private var sheet: some View {
     KitSheet(
       title: title,
-      meta: VaultSecrets.placeName.map { String(localized: "Saved in \($0), where your other programs can read it too") }
+      meta: VaultSecrets.placeName.map {
+        VaultSecrets.isOpenToOtherPrograms
+          ? String(localized: "Saved in \($0), where your other programs can read it too")
+          : String(localized: "Encrypted with a key in \($0). Only this app can read it.")
+      }
         ?? (!app.keepsSecretsInICloud
         // iCloud off on this device: the keychain's own copy, nowhere else.
         ? String(localized: "Saved in this \(ThisDevice.word)’s keychain; iCloud is off")
