@@ -3,7 +3,7 @@
 
   #if os(Windows)
     import WinSDK
-  #elseif os(Linux)
+  #elseif os(Linux) || os(Android)
     import SecretService
   #endif
 
@@ -188,9 +188,9 @@
         return Data(bytes: pointer, count: Int(credential.CredentialBlobSize))
       }
     }
-  #elseif os(Linux)
-    /// Items in the Secret Service's login collection, named by the group (service and kind) and the account. A
-    /// failure (no D-Bus session or keyring daemon) carries `errSecNotAvailable` as the status.
+  #elseif os(Linux) || os(Android)
+    /// Items in the Secret Service's login collection (on Android: files sealed by a Keystore key), named by the group
+    /// (service and kind) and the account. A failure (no D-Bus session or keyring daemon) carries `errSecNotAvailable` as the status.
     private enum Store {
       static let isAvailable = true
 

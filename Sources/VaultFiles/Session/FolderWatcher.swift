@@ -3,7 +3,7 @@
   import Foundation
 
   /// Calls a handler when anything under a folder changes (FSEvents, coalesced over `latency` seconds). Runs in the
-  /// app's own process, while the app runs: no helper. macOS and Linux; elsewhere the app calls
+  /// app's own process, while the app runs: no helper. macOS, Linux and Android; elsewhere the app calls
   /// `DecryptSession.sealChanges()` on a timer.
   public final class FolderWatcher: @unchecked Sendable {
     private final class Handler {
@@ -53,7 +53,7 @@
 
     deinit { stop() }
   }
-#elseif os(Linux)
+#elseif os(Linux) || os(Android)
   import Foundation
   import SwiftUIPortability
 
@@ -77,7 +77,7 @@
   }
 #endif
 
-#if os(macOS) || os(Linux)
+#if os(macOS) || os(Linux) || os(Android)
   extension DecryptSession {
     /// Seals changes whenever the working copy changes, reporting each pass that changed
     /// something, or failed, to `onSeal` on the watcher's queue. Keep the watcher; stop it before `lock()`.

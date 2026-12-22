@@ -8,6 +8,8 @@ import Observation
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
+#elseif canImport(Android)
+  import Android
 #elseif os(Windows)
   import WinSDK
 #endif
@@ -72,6 +74,9 @@ public enum VaultDevice {
     #elseif os(Windows)
       // The name Settings shows ("Device name"); Foundation's hostName is "localhost" on Windows.
       windowsComputerName ?? "PC"
+    #elseif os(Android)
+      // The name Settings shows; Foundation's hostName is "localhost" on Android.
+      AndroidDevice.name
     #else
       ProcessInfo.processInfo.hostName
     #endif
@@ -91,7 +96,7 @@ public enum VaultDevice {
   #endif
 
   /// The system this device runs, as its published key records it (`VaultDeviceKey.platform`): "macOS", "iOS" (an
-  /// iPad too), "Windows" or "Linux".
+  /// iPad too), "Windows", "Linux" or "Android".
   public static var platform: String {
     #if os(macOS)
       "macOS"
@@ -101,6 +106,8 @@ public enum VaultDevice {
       "Windows"
     #elseif os(Linux)
       "Linux"
+    #elseif os(Android)
+      "Android"
     #else
       "Other"
     #endif
@@ -139,7 +146,12 @@ public enum VaultDevice {
   nonisolated(unsafe) private static var recentAddresses: (at: Date, addresses: Set<String>)?
 
   private static func readAddresses() -> Set<String> {
-    #if canImport(Darwin) || canImport(Glibc)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Android)
+      #if canImport(Android)
+        typealias NameLength = Int
+      #else
+        typealias NameLength = socklen_t
+      #endif
       var list: UnsafeMutablePointer<ifaddrs>?
       guard getifaddrs(&list) == 0, let first = list else { return [] }
       defer { freeifaddrs(list) }
@@ -150,7 +162,7 @@ public enum VaultDevice {
         guard family == AF_INET || family == AF_INET6 else { continue }
         let length = socklen_t(family == AF_INET ? MemoryLayout<sockaddr_in>.size : MemoryLayout<sockaddr_in6>.size)
         var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-        guard getnameinfo(address, length, &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+        guard getnameinfo(address, length, &host, NameLength(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
         // Drop the zone of a link-local IPv6 address ("fe80::1%en0").
         addresses.insert(String(String(cString: host).prefix { $0 != "%" }))
       }

@@ -31,7 +31,7 @@ public enum VaultSecrets {
   }()
 
   /// The system store secrets go to off Apple platforms, for a sentence ("Saved in \(placeName)"): the Credential
-  /// Manager on Windows, the login keyring (Secret Service) on Linux; nil on Apple platforms, whose screens name the
+  /// Manager on Windows, the login keyring (Secret Service) on Linux, the Android Keystore; nil on Apple platforms, whose screens name the
   /// keychain and iCloud Keychain themselves. There other programs of the user can read the items (README, "Off Apple
   /// platforms").
   public static var placeName: String? {
@@ -39,6 +39,8 @@ public enum VaultSecrets {
       String(localized: "Credential Manager")
     #elseif os(Linux)
       String(localized: "your login keyring")
+    #elseif os(Android)
+      "Android Keystore"
     #else
       nil
     #endif

@@ -56,7 +56,7 @@ package.dependencies.append(
   Context.environment["V57_LOCAL"] == nil
     ? .package(url: "https://github.com/v57/Component.git", branch: "main") : .package(path: "../Component"))
 
-#if os(Windows) || os(Linux)
+#if os(Windows) || os(Linux) || V57_ANDROID
 // Off Apple platforms CryptoKit and SQLite3 come from v57/SwiftUI's stand-ins (GitHub's main branch, or the
 // checkout next to this one with `V57_LOCAL=1`).
 package.dependencies.append(
@@ -78,9 +78,10 @@ for target in package.targets where target.type == .regular || target.type == .e
     .unsafeFlags(["-Xfrontend", "-import-module", "-Xfrontend", "SwiftUIPortability"])
   ]
 }
-#if os(Linux)
-// Linux: keychain items in the freedesktop Secret Service (SwiftUI's SecretService, on libsecret), note ids in
-// extended attributes (CVaultLinux: <sys/xattr.h>, which Glibc's module leaves out) and folder watching on inotify.
+#if os(Linux) || V57_ANDROID
+// Linux and Android: keychain items in SwiftUI's SecretService (the freedesktop Secret Service on libsecret, files
+// sealed by the Android Keystore), note ids in extended attributes (CVaultLinux: <sys/xattr.h>, which Glibc's module
+// leaves out) and folder watching on inotify.
 package.targets.append(.target(name: "CVaultLinux"))
 for target in package.targets where target.name == "VaultKit" {
   target.dependencies += ["CVaultLinux", .product(name: "SecretService", package: "SwiftUI")]

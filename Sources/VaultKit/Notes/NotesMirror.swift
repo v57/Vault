@@ -1,8 +1,11 @@
 import CryptoKit
 import Foundation
 
-#if os(Linux)
+#if os(Linux) || os(Android)
   import CVaultLinux
+#endif
+#if canImport(Android)
+  import Android
 #endif
 
 /// Keeps a folder of note files and the vault's notes the same, both ways.
@@ -688,7 +691,7 @@ public final class NotesMirror: @unchecked Sendable {
       guard self.id(of: url) != id else { return }
       try? Data(id.utf8).write(to: URL(fileURLWithPath: url.path + ":" + idAttribute))
     }
-  #elseif canImport(Glibc)
+  #elseif canImport(Glibc) || canImport(Android)
     // Linux keeps user attributes in the "user." namespace.
     static func id(of url: URL) -> String? {
       let name = "user." + idAttribute

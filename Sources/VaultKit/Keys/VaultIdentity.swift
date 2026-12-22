@@ -272,12 +272,14 @@ extension VaultIdentity {
   #endif
 
   /// What holds this device's key, for a screen: "Secure Enclave" on Apple platforms; elsewhere CryptoKit's stand-in seals
-  /// it to the user's account ("DPAPI" on Windows, "login keyring" on Linux), and it's in memory while it signs.
+  /// it to the user's account ("DPAPI" on Windows, "login keyring" on Linux, "Android Keystore"), and it's in memory while it signs.
   public static var holder: String {
     #if os(Windows)
       "DPAPI"
     #elseif os(Linux)
       String(localized: "login keyring")
+    #elseif os(Android)
+      "Android Keystore"
     #else
       "Secure Enclave"
     #endif

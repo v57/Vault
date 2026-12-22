@@ -1,2 +1,2 @@
-// Linux C APIs that Glibc's Swift module leaves out (Linux only, see Package.swift).
+// Linux C APIs that Glibc's Swift module leaves out (Linux and Android only, see Package.swift).
 #include <sys/xattr.h>

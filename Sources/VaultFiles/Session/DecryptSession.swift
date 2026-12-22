@@ -5,6 +5,8 @@ import Foundation
   import Darwin
 #elseif canImport(Glibc)
   import Glibc
+#elseif canImport(Android)
+  import Android
 #endif
 
 /// Temporary decryption: a plaintext working copy of an encrypted folder, for tools that can't read the encrypted
@@ -509,7 +511,7 @@ final class SessionLock: @unchecked Sendable {
 
   /// Takes the lock, or throws when someone holds it.
   init(url: URL) throws {
-    #if canImport(Darwin) || canImport(Glibc)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Android)
       descriptor = open(url.path, O_RDWR | O_CREAT, 0o600)
       guard descriptor >= 0 else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path]) }
       guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
@@ -524,7 +526,7 @@ final class SessionLock: @unchecked Sendable {
   }
 
   func release() {
-    #if canImport(Darwin) || canImport(Glibc)
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Android)
       if descriptor >= 0 {
         close(descriptor)
         descriptor = -1
