@@ -151,6 +151,7 @@ struct CardsView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.kitIdiom) private var idiom
   @State private var pushed = false
+  @State private var deleted: VaultCard?
 
   var body: some View {
     @Bindable var app = app
@@ -161,7 +162,7 @@ struct CardsView: View {
         KitSection("Cards", meta: cards.count.cardsLabel, systemImage: "creditcard", hue: .orange) {
           ForEach(cards) { card in
             SidebarRow(value: card.id, card.title, subtitle: "\(card.brandName) •••• \(card.last4)", systemImage: "creditcard") {
-              Text(card.expiry).kitFont(.caption)
+              Text(VaultCard.expiry(from: card.expiry)).kitFont(.caption)
             }
           }
           if cards.isEmpty { Text("No cards yet.").kitFont(.caption).padding(8) }
@@ -174,9 +175,10 @@ struct CardsView: View {
         KitSection("Card", meta: [app.secretsPlace, String(localized: "v57 apps only")], systemImage: "creditcard", hue: .orange) {
           InspectorRow("Holder", value: card.holder)
           InspectorRow("Number") { KitSecretValue(label: "Number") { card.number } }
-          InspectorRow("Expires", value: card.expiry)
+          InspectorRow("Expires", value: VaultCard.expiry(from: card.expiry))
           InspectorRow("Security code") { KitSecretValue(label: "Security Code") { card.securityCode } }
         }
+        ActionBar { Button("Delete Card…", role: .destructive) { deleted = card } }
       } else {
         EmptyState(systemImage: "creditcard", title: "No Cards", message: VaultAutoFill.fillsCards ? "Cards fill in Safari and apps through AutoFill." : "Card numbers stay encrypted until you copy them.") {
           Button("New Card…") { app.sheet = .newItem(.card) }.buttonStyle(.kitPrimary)
@@ -186,6 +188,25 @@ struct CardsView: View {
     .kitToolbar("Cards", meta: [cards.count.cardsLabel], systemImage: "creditcard", hue: .orange) {
       ToolGroup { Button("New Card", systemImage: "plus") { app.sheet = .newItem(.card) } }
     }
+    .kitConfirmation(
+      "Delete “\(deleted?.title ?? "")”?", isPresented: Binding { deleted != nil } set: { if !$0 { deleted = nil } },
+      message: "Its number and security code are deleted on all your devices. This can’t be undone.",
+      systemImage: "trash", confirm: "Delete"
+    ) {
+      guard let id = deleted?.id else { return }
+      if app.selectedCard == id { app.selectedCard = nil }
+      app.vault.perform { try $0.deleteCard(id: id) }
+    }
+  }
+}
+
+extension VaultCard {
+  /// What was typed for a card's expiry as MM/YY: the number keyboard has no slash.
+  static func expiry(from text: String) -> String {
+    let digits = text.filter(\.isWholeNumber)
+    // A year written out keeps its last two digits.
+    let short = digits.count == 6 ? digits.prefix(2) + digits.suffix(2) : digits.prefix(4)
+    return short.count > 2 ? "\(short.prefix(2))/\(short.dropFirst(2))" : String(short)
   }
 }
 

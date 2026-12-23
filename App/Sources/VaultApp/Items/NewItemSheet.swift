@@ -466,14 +466,16 @@ private struct CardForm: View {
       FieldRow {
         LabeledField("Number") { SecureField("1234 5678 9012 3456", text: $number).kitField(mono: true, content: .secretNumber) }
         HStack(spacing: 12) {
-          LabeledField("Expires") { TextField("MM/YY", text: $expiry).kitField(mono: true, content: .number) }
+          LabeledField("Expires") { TextField("MM/YY", text: $expiry).kitField(mono: true, content: .number)
+              .onChange(of: expiry) { if expiry.count < 6 { expiry = VaultCard.expiry(from: expiry) } }
+          }
           LabeledField("Code") { SecureField("123", text: $code).kitField(mono: true, content: .secretNumber) }
         }
       }
     }
     SheetFooterButtons(saveTitle: String(localized: "Save"), canSave: !number.isEmpty, status: VaultAutoFill.fillsCards ? String(localized: "Fills in Safari and apps through AutoFill") : String(localized: "Copy it from Vault when you pay")) {
       guard let store = app.vault.store else { return }
-      let card = VaultCard(title: title.isEmpty ? String(localized: "Card") : title, holder: holder, expiry: expiry)
+      let card = VaultCard(title: title.isEmpty ? String(localized: "Card") : title, holder: holder, expiry: VaultCard.expiry(from: expiry))
       try? store.save(card)
       try? store.setCardNumber(number, forCard: card.id)
       try? store.setCardCode(code, forCard: card.id)
