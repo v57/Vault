@@ -5,7 +5,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The app lock: without it the system refuses to ask for the fingerprint, face or screen lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application>
+        <!-- No picture of the window in the list of recent apps: it could show a revealed password. -->
+        <meta-data android:name="dev.v57.swiftui.hidesRecents" android:value="true" />
         <!-- What the v57 apps share on this device, for apps signed with the same key: the vault's keys, this device's id
              and SSH key, connection passwords, the GitHub sign-in and the records as they change. As on Apple platforms
              (Vault's docs/SECURITY.md), Get, Player and Hub get the keys and no secret, Hub also this device's Hub keys,

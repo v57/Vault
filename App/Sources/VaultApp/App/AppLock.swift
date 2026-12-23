@@ -78,6 +78,10 @@ private struct AppLockCover: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      #if !os(iOS)
+        // The cover is in the same window here: a field under it would keep the focus, and take what's typed.
+        .disabled(lock.isLocked)
+      #endif
       .kitSecretAccess(lock.isActive ? { label in await AppLock.shared.allow(label) } : nil)
       // Above the window's sheets and full-screen covers too (the first-run welcome, Add Document), which an
       // overlay on the content left showing. On iPhone and iPad it also covers the window whenever the scene isn't
