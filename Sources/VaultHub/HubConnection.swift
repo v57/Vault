@@ -379,6 +379,12 @@ public struct HubThisDevice: Sendable, Hashable {
       platform = "macos"
     #elseif canImport(UIKit)
       platform = UIDevice.current.userInterfaceIdiom == .pad ? "ipados" : "ios"
+    #elseif os(Android)
+      platform = "android"
+    #elseif os(Windows)
+      platform = "windows"
+    #elseif os(Linux)
+      platform = "linux"
     #else
       platform = "other"
     #endif
