@@ -44,7 +44,7 @@ public struct VaultApp: App {
       VaultAccount.personal.id
     }
     .defaultSize(width: 1440, height: 900)
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       .backgroundTask(.appRefresh(VaultBackgroundRefresh.identifier)) { await AppModel.refreshInBackground() }
     #endif
     .commands {
@@ -55,6 +55,11 @@ public struct VaultApp: App {
         ImportFromDevicesCommands()
       #endif
     }
+    #if os(Android)
+      Window("AutoFill", id: AutoFillWindow.id) {
+        AutoFillWindow().componentKit(accent: .vaultAccent).preferredColorScheme(LaunchOptions.colorScheme)
+      }
+    #endif
     #if os(macOS)
       // Shown once the agent has been on, while the user keeps it (Settings ▸ SSH Agent).
       MenuBarExtra(isInserted: Binding(get: { agent.showsInMenuBar && agent.hasBeenOn }, set: { if $0 != agent.showsInMenuBar { agent.showsInMenuBar = $0 } })) {

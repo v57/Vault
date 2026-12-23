@@ -53,11 +53,20 @@ public enum VaultAutoFill {
     }.map(\.0)
   }
 
-  /// Whether this platform fills Vault's logins into other apps (the AutoFill extension: macOS and iOS). Elsewhere a
-  /// password is copied and pasted, so the screens don't promise filling.
+  /// Whether this platform fills Vault's logins into other apps (the AutoFill extension on macOS and iOS, the autofill
+  /// service on Android). Elsewhere a password is copied and pasted, so the screens don't promise filling.
   public static var isSupported: Bool {
-    #if canImport(AuthenticationServices) && (os(macOS) || os(iOS))
+    #if canImport(AuthenticationServices) && (os(macOS) || os(iOS)) || os(Android)
       true
+    #else
+      false
+    #endif
+  }
+
+  /// Whether payment cards fill too: Android's service hands over logins and one-time codes only.
+  public static var fillsCards: Bool {
+    #if canImport(AuthenticationServices)
+      isSupported
     #else
       false
     #endif
@@ -109,8 +118,40 @@ public enum VaultAutoFill {
     /// Elsewhere the platform's own autofill service reads the vault; nothing to publish.
     public static func publish(_ logins: [VaultLogin], passkeys: [VaultPasskey] = []) async {}
     public static func publish(_ passkey: VaultPasskey) async {}
-    public static var isEnabled: Bool { get async { false } }
-    public static let canOpenSettings = false
-    public static func openSettings() async {}
+    #if os(Android)
+      /// Whether the user picked Vault as the autofill service in the system's settings.
+      public static var isEnabled: Bool { get async { AndroidServices.call("autofill.isOn")?[0] == "1" } }
+      public static let canOpenSettings = true
+      /// The system's question whether Vault may fill in passwords.
+      public static func openSettings() async { AndroidServices.call("autofill.settings") }
+
+      /// What the window the autofill service opened is for (Autofill.kt).
+      public enum Request: Sendable {
+        /// A login, or a one-time code, for a website (nil in an app) that `app` shows
+        case fill(website: String?, app: String), code(website: String?, app: String)
+        /// A login the user typed there and chose to keep
+        case save(website: String?, app: String, username: String, password: String)
+      }
+
+      /// The request, once: what was typed isn't kept after.
+      public static func request() -> Request? {
+        guard let answer = AndroidServices.call("autofill.request") else { return nil }
+        let website = answer[1].isEmpty ? nil : answer[1]
+        return switch answer[0] {
+        case "save": .save(website: website, app: answer[2], username: answer[3], password: answer[4])
+        case "code": .code(website: website, app: answer[2])
+        default: .fill(website: website, app: answer[2])
+        }
+      }
+
+      /// Hands what the user picked to the app that asked, and closes the window.
+      public static func fill(username: String, password: String) { AndroidServices.call("autofill.fill", [username, password]) }
+      public static func fill(code: String) { AndroidServices.call("autofill.code", [code]) }
+      public static func finish() { AndroidServices.call("autofill.finish") }
+    #else
+      public static var isEnabled: Bool { get async { false } }
+      public static let canOpenSettings = false
+      public static func openSettings() async {}
+    #endif
   #endif
 }

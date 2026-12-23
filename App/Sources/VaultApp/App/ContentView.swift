@@ -4,7 +4,7 @@ import SwiftUI
 import VaultExtensions
 import VaultKit
 
-#if DEBUG && canImport(DevScreenshots)
+#if DEBUG && canImport(DevScreenshots) && canImport(Darwin)
   import DevScreenshots
 #endif
 
@@ -41,7 +41,7 @@ struct ContentView: View {
     // While the iPhone's welcome covers the window, it presents the sheets its actions open: from the window they
     // went behind it, and the welcome stopped answering.
     .modifier(SheetHost(isActive: !(showsPhoneWelcome && idiom == .phone)))
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       // iPhone: the welcome is the first screen, full height, until "Open Vault" (the Mac and iPad show it inline).
       .fullScreenCover(isPresented: Binding(get: { showsPhoneWelcome && idiom == .phone }, set: { showsPhoneWelcome = $0 })) {
         WelcomeScreen(onOpen: {
@@ -63,7 +63,7 @@ struct ContentView: View {
     }
     .onOpenURL { url in
       // Open in Vault: a PDF or picture goes to Add Document; anything else is an invite link.
-      if url.isFileURL { app.importDocuments([url]) } else { app.sharing.open(url) }
+      if url.isFileURL { app.importShared(url) } else { app.sharing.open(url) }
     }
     // Documents shared from other apps while Vault wasn't running: read their pages on this device.
     .task(id: app.vault.documents.filter(\.needsReading).map(\.id)) { await app.readSharedDocuments() }
@@ -82,7 +82,7 @@ struct ContentView: View {
       #if os(macOS)
         if LaunchOptions.flag("--settings") { openSettings() }
       #endif
-      #if DEBUG && canImport(DevScreenshots)
+      #if DEBUG && canImport(DevScreenshots) && canImport(Darwin)
         // Screenshots (.dev/screenshots.json): each scene sets the window up again from its own arguments.
         Screenshots.prepare(waitsForReady: false) { scene in
           LaunchOptions.arguments = scene.arguments
@@ -109,7 +109,7 @@ private struct SheetHost: ViewModifier {
       SheetContent(sheet: sheet)
         .presentationDetents(idiom == .phone && sheet.isBottomSheet ? [.medium, .large] : [.large])
     }
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       // iPhone: the scanner fills the screen.
       .fullScreenCover(isPresented: Binding(get: { isActive && app.sheet == .scanInvite && idiom == .phone }, set: { if !$0 { app.sheet = nil } })) {
         ScanInviteSheet()

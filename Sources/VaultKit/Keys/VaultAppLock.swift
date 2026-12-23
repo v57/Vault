@@ -2,6 +2,8 @@ import Foundation
 
 #if canImport(LocalAuthentication)
   import LocalAuthentication
+#elseif os(Android)
+  import SwiftUIPortability
 #endif
 
 /// Vault's app lock (security audit M13): Touch ID, Face ID or the device password before the vault shows, before a
@@ -30,10 +32,10 @@ public enum VaultAppLock {
   nonisolated(unsafe) static var now: @Sendable () -> Date = { Date() }
 
   /// Whether this platform has an owner check to ask for (Touch ID, Face ID or the password, through
-  /// LocalAuthentication). Elsewhere there's none yet (Windows Hello and polkit would be): `unlock` always succeeds and
+  /// LocalAuthentication; Android's fingerprint, face or screen lock). Elsewhere there's none yet (Windows Hello and polkit would be): `unlock` always succeeds and
   /// the apps don't offer the setting.
   public static var isSupported: Bool {
-    #if canImport(LocalAuthentication)
+    #if canImport(LocalAuthentication) || os(Android)
       true
     #else
       false
@@ -141,6 +143,10 @@ public enum VaultAppLock {
       }
       let shown = standalone ? sentence(reason) : reason
       return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: shown)) ?? false
+    #elseif os(Android)
+      // No screen lock on this device: there's no owner to tell apart.
+      guard let kind = AndroidServices.call("lock.kind")?[0], kind != "none" else { return true }
+      return await AndroidServices.request("lock.authenticate", ["Vault", sentence(reason)])?[0] == "1"
     #else
       // No owner check here yet (`isSupported`): secrets open as they do in every app reading them.
       return true

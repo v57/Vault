@@ -15,6 +15,8 @@ public final class AutoFillModel {
   public var passkeys: [VaultPasskey] = []
   public var wantsCode = false
   public var host: String?
+  /// The app that asked, where a login's website can't be told (Android).
+  public var app: String?
   /// A site saving a new passkey: its relying party and the account.
   public var registration: (relyingParty: String, userName: String)?
   /// The passkey being signed in with, while the system checks it's the device's owner.
@@ -101,7 +103,7 @@ public struct AutoFillPicker: View {
         Tile(systemImage: "key.horizontal", size: 34)
         VStack(alignment: .leading, spacing: 1) {
           Text("Vault").kitFont(.title3)
-          Text(model.host.map { model.wantsCode ? String(localized: "One-time code for \($0)") : model.passkeys.isEmpty ? String(localized: "AutoFill for \($0)") : String(localized: "Sign in to \($0)") } ?? String(localized: "AutoFill")).kitFont(.caption)
+          Text(model.host.map { model.wantsCode ? String(localized: "One-time code for \($0)") : model.passkeys.isEmpty ? String(localized: "AutoFill for \($0)") : String(localized: "Sign in to \($0)") } ?? model.app.map { String(localized: "AutoFill in \($0)") } ?? String(localized: "AutoFill")).kitFont(.caption)
         }
         Spacer()
       }
@@ -148,8 +150,13 @@ public struct AutoFillPicker: View {
         }
       }
       HStack(spacing: 10) {
-        Tile(systemImage: "faceid", hue: .gray, size: 26)
-        Text("Face ID first, by the system").kitFont(.caption)
+        #if os(Android)
+          Tile(systemImage: "lock", hue: .gray, size: 26)
+          Text("Only what you pick leaves Vault").kitFont(.caption)
+        #else
+          Tile(systemImage: "faceid", hue: .gray, size: 26)
+          Text("Face ID first, by the system").kitFont(.caption)
+        #endif
         Spacer()
         Button("Cancel") { model.cancel?() }.buttonStyle(.kit)
       }

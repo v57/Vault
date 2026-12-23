@@ -103,7 +103,7 @@ private struct LockScreen: View {
       if showsUnlock {
         EmptyState(
           systemImage: "lock", title: "Vault Is Locked",
-          message: "Unlock with Touch ID, Face ID or your password to see your passwords, cards and documents."
+          message: ThisDevice.unlocks
         ) {
           Button("Unlock") { Task { await lock.unlock() } }
             .buttonStyle(.kit)

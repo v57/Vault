@@ -128,6 +128,8 @@ final class AppModel {
   var openDocument: String?
   /// Pages on their way into Add Document: scanned, imported, dropped or opened in Vault.
   var documentImport = DocumentImport()
+  /// Files other apps opened in Vault, until they're read together
+  @ObservationIgnored var sharedFiles: [URL] = []
   /// Shared documents being read now (`readSharedDocuments`), so two passes don't read one twice.
   var readingDocuments: Set<String> = []
   /// When iCloud last fetched (`Vault.lastSynced`: Personal's engine carries every account), never only a send; the demo
