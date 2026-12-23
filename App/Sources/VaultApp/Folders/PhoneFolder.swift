@@ -23,7 +23,7 @@ struct PhoneFolderView: View {
         if let session, path.isEmpty {
           Banner(
             "In Files until \(session.lockDate.formatted(date: .omitted, time: .shortened))",
-            message: "On My \(ThisDevice.word) › Vault › \(folder.name). Edits are sealed back as apps save.",
+            message: "\(ThisDevice.filesPlace) › \(folder.name). Edits are sealed back as apps save.",
             systemImage: "lock.open", hue: .orange)
           KitSection(Text("Decrypted")) {
             HStack(spacing: KitMetrics.gutter) {

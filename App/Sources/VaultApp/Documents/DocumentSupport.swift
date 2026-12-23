@@ -247,6 +247,18 @@ extension AppModel {
     read(target: target) { try await urls.asyncMap(PageReader.page(from:)) }
   }
 
+  /// Adds a file another app opened in Vault; several opened at once come one by one, and go into one Add Document.
+  func importShared(_ url: URL) {
+    sharedFiles.append(url)
+    guard sharedFiles.count == 1 else { return }
+    Task {
+      await Task.yield()
+      let urls = sharedFiles
+      sharedFiles = []
+      importDocuments(urls)
+    }
+  }
+
   /// Adds pages the document camera took, or pictures and PDFs from Continuity Camera or a drop.
   func importScans(_ images: [Data], names: [String]? = nil, isScan: Bool = true, into target: String? = nil) {
     guard !images.isEmpty else { return }

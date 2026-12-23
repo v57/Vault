@@ -14,7 +14,11 @@ struct BackupPane: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
-      FormCard(footer: "The file holds your passwords, keys and records, encrypted with the passphrase you choose. Keep it off iCloud, on a drive or a device you control, and keep the passphrase somewhere else. Without the passphrase, nobody can open it, you included.") {
+      FormCard(
+        footer: VaultICloud.isSupported
+          ? "The file holds your passwords, keys and records, encrypted with the passphrase you choose. Keep it off iCloud, on a drive or a device you control, and keep the passphrase somewhere else. Without the passphrase, nobody can open it, you included."
+          : "The file holds your passwords, keys and records, encrypted with the passphrase you choose. Keep it on a drive or a device you control, and keep the passphrase somewhere else. Without the passphrase, nobody can open it, you included."
+      ) {
         FormRow("Export Encrypted Backup…", help: "Everything in Personal and your accounts, the vault keys and every saved password, in one file.", systemImage: "square.and.arrow.up", hue: .green) {
           Button("Export…") { exporting = true }.buttonStyle(.kit)
         }
@@ -29,7 +33,7 @@ struct BackupPane: View {
         FormRow("Vault keys", help: "The current one and the older ones, so everything opens.", systemImage: "key.horizontal", hue: .orange)
         FormRow("Passwords and secrets", help: "Logins, one-time codes, cards, passkeys, server and database passwords and imported SSH keys.", systemImage: "lock", hue: .orange)
         FormRow("Your identity", help: "For shared folders and the people you share with.", systemImage: "person", hue: .purple)
-        FormRow("This device’s keys", help: "Brought back only on this device. A device SSH key opens only in this device’s Secure Enclave.", systemImage: "shield", hue: .gray)
+        FormRow("This device’s keys", help: "Brought back only on this device. A device SSH key opens only in this device’s \(VaultIdentity.holder).", systemImage: "shield", hue: .gray)
       }
     }
     .kitSheet(isPresented: $exporting) { ExportBackupSheet() }
@@ -84,7 +88,7 @@ private struct ExportBackupSheet: View {
 
   var body: some View {
     KitSheet(
-      title: "Export Encrypted Backup", meta: "Saved where you choose, never to iCloud by itself", systemImage: "square.and.arrow.up",
+      title: "Export Encrypted Backup", meta: VaultICloud.isSupported ? "Saved where you choose, never to iCloud by itself" : "Saved where you choose", systemImage: "square.and.arrow.up",
       hue: .green, width: 500
     ) {
       LabeledField("Passphrase") {

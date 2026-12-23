@@ -160,7 +160,7 @@ private struct DocumentLibrary: View {
       listSelection = app.selectedDocument.map { [$0] } ?? []
     }
     .onChange(of: listSelection) { _, ids in if ids.count == 1 { app.selectedDocument = ids.first } }
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       .fullScreenCover(isPresented: $scanning) {
         DocumentCamera { pages in
           scanning = false
@@ -170,6 +170,8 @@ private struct DocumentLibrary: View {
         }
         .ignoresSafeArea()
       }
+    #endif
+    #if os(iOS)
       .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image], allowsMultipleSelection: true) { result in
         if case .success(let urls) = result { app.importDocuments(urls) }
       }
@@ -184,6 +186,14 @@ private struct DocumentLibrary: View {
   // MARK: Parts
 
   private var filterBar: some View {
+    // Beside the inspector on a small tablet the order's name has no room: the column would run on under it.
+    ViewThatFits(in: .horizontal) {
+      filters(namesOrder: true)
+      filters(namesOrder: false)
+    }
+  }
+
+  private func filters(namesOrder: Bool) -> some View {
     HStack(spacing: 8) {
       KitSegmented(selection: $filter)
       if !vault.holders.isEmpty, idiom != .phone {
@@ -194,9 +204,9 @@ private struct DocumentLibrary: View {
         .padding(3)
         .kitSurface(.field)
       }
-      Spacer()
+      Spacer(minLength: 0)
       if idiom != .phone {
-        Text(showsList ? "By date" : "By collection").kitFont(.caption).lineLimit(1).fixedSize()
+        if namesOrder { Text(showsList ? "By date" : "By collection").kitFont(.caption).lineLimit(1).fixedSize() }
         KitSegmented(selection: $showsList, segments: [
           KitSegment("Cards", value: false, systemImage: "square.grid.2x2"),
           KitSegment("List", value: true, systemImage: "list.bullet"),

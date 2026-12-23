@@ -34,8 +34,10 @@ struct AddDocumentSheet: View {
   @State private var addsHolder = false
   @State private var error: String?
   @State private var loaded = false
-  #if os(iOS)
+  #if os(iOS) || os(Android)
     @State private var scanning = false
+  #endif
+  #if os(iOS)
     @State private var importing = false
   #endif
 
@@ -131,7 +133,7 @@ struct AddDocumentSheet: View {
     }
     .onAppear(perform: load)
     .onChange(of: info.suggestion) { _, suggestion in apply(suggestion) }
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       .fullScreenCover(isPresented: $scanning) {
         DocumentCamera { pages in
           scanning = false
@@ -141,6 +143,8 @@ struct AddDocumentSheet: View {
         }
         .ignoresSafeArea()
       }
+    #endif
+    #if os(iOS)
       .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image], allowsMultipleSelection: true) { result in
         if case .success(let urls) = result { app.importDocuments(urls, into: editing) }
       }
@@ -164,7 +168,7 @@ struct AddDocumentSheet: View {
             Text("or use File ▸ Import from iPhone or iPad ▸ Scan Documents").kitFont(.caption)
           #endif
           HStack(spacing: 8) {
-            #if os(iOS)
+            #if os(iOS) || os(Android)
               if DocumentCamera.isAvailable { Button("Scan…") { scanning = true }.buttonStyle(.kitPrimary) }
             #endif
             Button("Choose Files…", action: chooseFiles).buttonStyle(.kit)

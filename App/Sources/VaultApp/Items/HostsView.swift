@@ -187,7 +187,7 @@ struct HostInspector: View {
       }
     }
     if host.auth == .deviceKey {
-      KitSection("Device keys", meta: [String(localized: "each device signs with its own"), "Secure Enclave"], systemImage: "checkmark.shield", hue: .green) {
+      KitSection("Device keys", meta: [String(localized: "each device signs with its own"), VaultIdentity.holder], systemImage: "checkmark.shield", hue: .green) {
         ForEach(app.devices) { device in
           DeviceKeyRow(device: device, isThisDevice: device.id == vault.deviceID)
         }

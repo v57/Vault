@@ -39,7 +39,7 @@ struct DecryptSheet: View {
       meta: idiom == .phone
         ? "A plain copy for other apps, until \(lockTime.formatted(date: .omitted, time: .shortened))"
         : idiom.isTouch
-          ? "Puts a plain copy in Files (On My \(ThisDevice.word) › Vault) that other apps open in place. Edits are sealed back."
+          ? "Puts a plain copy in Files (\(ThisDevice.filesPlace)) that other apps open in place. Edits are sealed back."
           : "Makes a plain copy that \(KitDesktop.fileManagerName), Terminal and other apps can open. Edits are sealed back as you save.",
       systemImage: "lock.open", hue: .orange, width: 620
     ) {
@@ -56,7 +56,7 @@ struct DecryptSheet: View {
       }
       if idiom.isTouch {
         FormCard {
-          FormRow("Files › On My \(ThisDevice.word) › Vault", help: "Other apps open the copy in place.", systemImage: "folder", hue: .teal)
+          FormRow("Files › \(ThisDevice.filesPlace)", help: "Other apps open the copy in place.", systemImage: "folder", hue: .teal)
           FormRow("Moves out of Files when it locks", help: "Your edits are sealed back first.", systemImage: "lock", hue: .gray) {
             Image(systemName: "checkmark").foregroundStyle(Hue.green.fill)
           }

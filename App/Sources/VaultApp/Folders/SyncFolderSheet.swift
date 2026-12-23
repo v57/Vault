@@ -51,7 +51,7 @@ struct SyncFolderSheet: View {
           .kitSurface(.field)
         }
         if idiom.isTouch {
-          Text("In Files: On My \(ThisDevice.word) › Vault › Synced. The files stay plain there, so other apps open them.").kitFont(.caption)
+          Text("In Files: \(ThisDevice.filesPlace) › Synced. The files stay plain there, so other apps open them.").kitFont(.caption)
         } else if existing == nil {
           Text("The files stay where they are, as they are. Vault sends what changes.").kitFont(.caption)
         }

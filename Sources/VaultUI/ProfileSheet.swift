@@ -98,7 +98,7 @@ public struct VaultProfileSheet: View {
   private var emailField: some View {
     // A String, not a LocalizedStringKey: a key's Markdown turns the address into a blue link.
     let field = TextField(String("ada@example.com"), text: $email).autocorrectionDisabled()
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       return field.keyboardType(.emailAddress).textInputAutocapitalization(.never).textContentType(.emailAddress)
     #else
       return field.textContentType(.emailAddress)

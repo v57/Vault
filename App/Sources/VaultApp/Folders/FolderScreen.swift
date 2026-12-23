@@ -55,7 +55,7 @@ private struct FolderBrowser: View {
         pathBar
         if let session {
           Banner(
-            "\(idiom.isTouch ? String(localized: "In Files: On My \(ThisDevice.word) › Vault › \(folder.name)") : String(localized: "Decrypted for other apps until \(session.lockDate.formatted(date: .omitted, time: .shortened))"))",
+            "\(idiom.isTouch ? String(localized: "In Files: \(ThisDevice.filesPlace) › \(folder.name)") : String(localized: "Decrypted for other apps until \(session.lockDate.formatted(date: .omitted, time: .shortened))"))",
             message: idiom.isTouch
               ? "Other apps open it in place until \(session.lockDate.formatted(date: .omitted, time: .shortened)). Locking seals your edits and moves it out of Files."
               : "\(KitDesktop.fileManagerName), Terminal and other apps see a plain copy. Saved edits are sealed back into the encrypted folder.",
@@ -249,7 +249,9 @@ private struct FolderInspector: View {
         InspectorRow("Plain copy", copyText: session.copyURL.path) {
           Text("…/Decrypted/\(session.copyURL.lastPathComponent)").kitFont(.mono).lineLimit(1).truncationMode(.head)
         }
-        InspectorRow("Spotlight", value: String(localized: "Excluded"), copyable: false)
+        #if canImport(Darwin)
+          InspectorRow("Spotlight", value: String(localized: "Excluded"), copyable: false)
+        #endif
         #if os(macOS)
           InspectorRow("Time Machine", value: String(localized: "Excluded"), copyable: false)
         #endif

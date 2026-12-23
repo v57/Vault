@@ -26,7 +26,7 @@ struct NewItemSheet: View {
       meta: VaultSecrets.placeName.map {
         VaultSecrets.isOpenToOtherPrograms
           ? String(localized: "Saved in \($0), where your other programs can read it too")
-          : String(localized: "Encrypted with a key in \($0). Only this app can read it.")
+          : String(localized: "Encrypted with a key in \($0). Only v57 apps can read it.")
       }
         ?? (!app.keepsSecretsInICloud
         // iCloud off on this device: the keychain's own copy, nowhere else.
@@ -244,7 +244,7 @@ private struct LoginForm: View {
     }
     // iPhone: the camera fills the screen, as the invite scanner does (FolderSheets); inline it opened under the
     // pinned Cancel/Save footer (V-043).
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       .fullScreenCover(isPresented: Binding(get: { scansCamera && code == nil && idiom == .phone }, set: { if !$0 { scansCamera = false } })) {
         OneTimeCodeScanScreen(message: codeError, onScan: scanned, onClose: {
           scansCamera = false
@@ -266,7 +266,7 @@ private struct LoginForm: View {
       LinkPicker(selection: $links)
     }
     if let error { Text(error).kitFont(.caption).foregroundStyle(Hue.red.text) }
-    SheetFooterButtons(saveTitle: String(localized: "Save"), canSave: !title.isEmpty || !website.isEmpty, status: !VaultAutoFill.isSupported ? String(localized: "Copy it from Vault when you sign in") : idiom == .phone ? String(localized: "Fills through AutoFill") : String(localized: "Fills in Safari and apps through AutoFill"), onSave: save)
+    SheetFooterButtons(saveTitle: String(localized: "Save"), canSave: !title.isEmpty || !website.isEmpty, status: !VaultAutoFill.isSupported ? String(localized: "Copy it from Vault when you sign in") : idiom == .phone || !VaultAutoFill.fillsCards ? String(localized: "Fills through AutoFill") : String(localized: "Fills in Safari and apps through AutoFill"), onSave: save)
   }
 
   private static let scannerID = "one-time-code-scanner"
@@ -471,7 +471,7 @@ private struct CardForm: View {
         }
       }
     }
-    SheetFooterButtons(saveTitle: String(localized: "Save"), canSave: !number.isEmpty, status: VaultAutoFill.isSupported ? String(localized: "Fills in Safari and apps through AutoFill") : String(localized: "Copy it from Vault when you pay")) {
+    SheetFooterButtons(saveTitle: String(localized: "Save"), canSave: !number.isEmpty, status: VaultAutoFill.fillsCards ? String(localized: "Fills in Safari and apps through AutoFill") : String(localized: "Copy it from Vault when you pay")) {
       guard let store = app.vault.store else { return }
       let card = VaultCard(title: title.isEmpty ? String(localized: "Card") : title, holder: holder, expiry: expiry)
       try? store.save(card)
@@ -541,7 +541,7 @@ struct HostForm: View {
       }
       FallbackAddressesField(rows: $fallbacks, host: host)
     }
-    Toggle("Sign in with each device’s own key (Secure Enclave)", isOn: $useDeviceKey).toggleStyle(.kitCheckbox)
+    Toggle("Sign in with each device’s own key (\(VaultIdentity.holder))", isOn: $useDeviceKey).toggleStyle(.kitCheckbox)
     SheetFooterButtons(saveTitle: String(localized: "Save"), canSave: !host.hostname.isEmpty, status: String(localized: "Shell and Database see it at once")) {
       app.vault.save(host)
       app.selectedHost = host.id

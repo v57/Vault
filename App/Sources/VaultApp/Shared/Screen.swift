@@ -181,7 +181,42 @@ struct LinkRow: View {
 enum ThisDevice {
   @MainActor static var word: String { KitDevice.nameInSentence }
 
+  /// Where Files shows Vault's folder: "On My iPad › Vault" on iPhone and iPad; Android's lists apps by name.
+  @MainActor static var filesPlace: String {
+    #if canImport(Darwin)
+      String(localized: "On My \(word) › Vault")
+    #else
+      "Vault"
+    #endif
+  }
+
   @MainActor static var system: String { KitDevice.name == "iPad" ? "iPadOS" : VaultDevice.platform }
+
+  // What the system asks its owner with, by the names people know there.
+  static var asksForOwner: String {
+    #if canImport(Darwin)
+      String(localized: "Ask for Touch ID or Face ID")
+    #else
+      String(localized: "Ask for your fingerprint, face or PIN")
+    #endif
+  }
+
+  static var unlocks: String {
+    #if canImport(Darwin)
+      String(localized: "Unlock with Touch ID, Face ID or your password to see your passwords, cards and documents.")
+    #else
+      String(localized: "Unlock with your fingerprint, face or PIN to see your passwords, cards and documents.")
+    #endif
+  }
+
+  /// Where new versions come from, in an app without an updater of its own.
+  static var updates: String? {
+    #if canImport(Darwin)
+      String(localized: "Updates through the App Store")
+    #else
+      nil
+    #endif
+  }
 
   @MainActor static var isTouch: Bool { ["iPhone", "iPad", "Phone", "Tablet"].contains(KitDevice.name) }
 }

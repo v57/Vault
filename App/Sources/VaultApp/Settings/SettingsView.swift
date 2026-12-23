@@ -86,7 +86,7 @@ struct SettingsView: View {
   private struct AboutPane: View {
     var body: some View {
       FormCard {
-        FormRow("Vault \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")", help: "Updates through the App Store", systemImage: "info.circle", hue: .gray)
+        FormRow(String("Vault \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")"), help: ThisDevice.updates, systemImage: "info.circle", hue: .gray)
       }
     }
   }
@@ -107,11 +107,11 @@ private struct GeneralPane: View {
       // system has no owner check Vault can ask for yet (Linux, Windows).
       if VaultAppLock.isSupported {
         FormRow(
-          "Ask for Touch ID or Face ID",
-          help: "When Vault opens or comes back after 5 minutes, and before a password, card or document number is shown or copied. One unlock lasts 5 minutes, AutoFill included.",
+          ThisDevice.asksForOwner,
+          help: String(localized: "When Vault opens or comes back after 5 minutes, and before a password, card or document number is shown or copied. One unlock lasts 5 minutes, AutoFill included."),
           systemImage: "faceid", hue: .green
         ) {
-          Toggle("Ask for Touch ID or Face ID", isOn: Binding(get: { locks }, set: { on in
+          Toggle(ThisDevice.asksForOwner, isOn: Binding(get: { locks }, set: { on in
             Task {
               let changed = await VaultAppLock.setEnabled(on, reason: String(localized: "turn off the app lock"))
               locks = VaultAppLock.isEnabled
@@ -224,10 +224,12 @@ private struct SyncPane: View {
         : String(localized: "Off."),
       idiom == .phone
         ? String(localized: "Turned on on the Hub screen")
-        : String(localized: """
-          Per device and per Hub, off until turned on on the Hub screen; this \(ThisDevice.word) carries changes \
-          between iCloud and the Hub.
-          """),
+        : VaultICloud.isSupported
+          ? String(localized: """
+            Per device and per Hub, off until turned on on the Hub screen; this \(ThisDevice.word) carries changes \
+            between iCloud and the Hub.
+            """)
+          : String(localized: "Per device and per Hub, off until turned on on the Hub screen."),
     ].joined(separator: " ")
   }
 }
@@ -270,10 +272,10 @@ struct RecoveryKeyPane: View {
       FormCard("What it brings back") {
         FormRow("Vault keys", help: "Records, notes and passwords on every device.", systemImage: "key.horizontal", hue: .blue) { check }
         FormRow("Your identity", help: "So shared folders and the people you share with still know you.", systemImage: "person", hue: .purple) { check }
-        FormRow("Every folder key", help: "Also stored next to each folder on its remote, so a folder comes back even without your Apple ID.", systemImage: "lock.rectangle.stack", hue: .teal) { check }
+        FormRow("Every folder key", help: VaultICloud.isSupported ? "Also stored next to each folder on its remote, so a folder comes back even without your Apple ID." : "Also stored next to each folder on its remote, so a folder comes back on a new device too.", systemImage: "lock.rectangle.stack", hue: .teal) { check }
         FormRow("Passwords and passkeys", help: "Logins, one-time codes, cards, passkeys and saved server and database passwords. Sealed so that only this kit opens them, not the vault key.", systemImage: "lock", hue: .orange) { check }
         FormRow("Imported SSH keys", help: "The ones you added to a connection.", systemImage: "key", hue: .orange) { check }
-        FormRow("Not device SSH keys", help: "They never leave their Secure Enclave. A recovered device makes a new one.", systemImage: "shield", hue: .gray)
+        FormRow("Not device SSH keys", help: "They never leave their device. A recovered device makes a new one.", systemImage: "shield", hue: .gray)
         FormRow("Not Hub keys or your GitHub sign-in", help: "You sign in again, and approve this device on your Hubs. Nor what Shell keeps in its own keychain.", systemImage: "shield", hue: .gray)
       }
       FormCard("When it’s on") {
@@ -283,7 +285,7 @@ struct RecoveryKeyPane: View {
         FormRow("Replace Recovery Key…", help: "For a lost or leaked kit: makes a new vault key, seals everything to the new kit and deletes the old copies. A leaked kit still opens the copies someone already took, so change the passwords too.", systemImage: "arrow.clockwise", hue: .blue) {
           Button("Replace…") { replacing = true }.buttonStyle(.kit)
         }
-        FormRow("Turn Off", help: "Deletes every wrapped copy, in iCloud and on your remotes.", systemImage: "trash", hue: .red) {
+        FormRow("Turn Off", help: VaultICloud.isSupported ? "Deletes every wrapped copy, in iCloud and on your remotes." : "Deletes every wrapped copy, here and on your remotes.", systemImage: "trash", hue: .red) {
           Button("Turn Off…") { turningOff = true }.buttonStyle(.kit)
         }
       }
@@ -393,7 +395,9 @@ private struct AutoFillPane: View {
 
   var body: some View {
     // launchctl is the Mac's; on iPhone and iPad the same promise in their words.
-    FormCard(footer: idiom == .mac
+    FormCard(footer: Self.isAndroid
+      ? "Android asks Vault when a password field asks; you pick the login in Vault, and nothing is filled before."
+      : idiom == .mac
       ? "The credential provider is an extension the system starts when a password field asks; it isn’t a helper and isn’t registered with launchctl."
       : "The credential provider is an extension the system starts when a password field asks; nothing of Vault’s runs in the background.") {
       FormRow(
@@ -410,8 +414,19 @@ private struct AutoFillPane: View {
     .task(id: scenePhase) { if scenePhase == .active { isEnabled = await VaultAutoFill.isEnabled } }
   }
 
+  #if os(Android)
+    private static let isAndroid = true
+  #else
+    private static let isAndroid = false
+  #endif
+
   private var help: LocalizedStringKey {
-    switch isEnabled {
+    if Self.isAndroid {
+      return isEnabled == true
+        ? "On. Browsers and apps offer your logins and one-time codes, and Vault can keep the ones you type."
+        : "Off. Turn it on to fill logins and one-time codes in browsers and apps."
+    }
+    return switch isEnabled {
     case true?: "On. Safari and apps offer your logins, one-time codes and passkeys in their password fields."
     case false?:
       idiom == .mac

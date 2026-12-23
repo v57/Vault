@@ -52,14 +52,16 @@ public struct RecoveryKit: Sendable, Equatable {
       }
       lines.append(cells.joined().trimmingCharacters(in: .whitespaces))
     }
+    let place = VaultICloud.isSupported ? "iCloud Keychain" : "this device"
+    let data = VaultICloud.isSupported ? "your iCloud or a remote" : "this device or a remote"
     lines += [
       "",
       "Or type: \(groupedText)",
       "QR code: \(qrText)",
       "",
-      "This key brings back your vault keys, your identity and your encrypted folders' keys if iCloud Keychain",
+      "This key brings back your vault keys, your identity and your encrypted folders' keys if \(place)",
       "loses them: choose “Recover with Key” in Vault and scan the QR code or type the words. Anyone who has it",
-      "and gets into your iCloud or a remote can do the same, so keep it safe and offline. Vault keeps no copy.",
+      "and gets into \(data) can do the same, so keep it safe and offline. Vault keeps no copy.",
     ]
     return lines.joined(separator: "\n") + "\n"
   }

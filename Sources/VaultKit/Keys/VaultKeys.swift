@@ -588,12 +588,14 @@ public enum VaultCrypto {
 
     public var errorDescription: String? {
       switch self {
-      case .missingKey: "This device doesn't have the key for this data yet. It arrives through iCloud Keychain."
+      case .missingKey: "This device doesn't have the key for this data yet." + Self.arrival
       case .damaged: "The encrypted data is damaged."
       case .refused: "This data was refused: it's in an old format, under a retired key, or was moved from another record."
-      case .idKeyNotHere: "This device doesn't have the vault's id key yet. It arrives through iCloud Keychain."
+      case .idKeyNotHere: "This device doesn't have the vault's id key yet." + Self.arrival
       }
     }
+
+    private static var arrival: String { VaultICloud.isSupported ? " It arrives through iCloud Keychain." : "" }
   }
 
   public static func seal(_ plaintext: Data, keys: VaultKeyProvider) throws -> (keyID: String, ciphertext: Data) {
