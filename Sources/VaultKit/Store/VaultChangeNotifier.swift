@@ -48,6 +48,33 @@ public final class VaultChangeObserver: @unchecked Sendable {
       CFNotificationName(name as CFString), nil)
   }
 }
+#elseif os(Android)
+/// The platform's notifier: one inside this process, the only one that opens this app's store (`DeviceSync` carries
+/// changes between the apps).
+public typealias SystemChangeNotifier = ProcessChangeNotifier
+
+public struct ProcessChangeNotifier: VaultChangeNotifier {
+  public let name: String
+
+  public init(name: String = VaultConfiguration.changeNotification) {
+    self.name = name
+  }
+
+  public func post() { NotificationCenter.default.post(name: .init(name), object: nil) }
+}
+
+/// Calls `handler` (on the main queue) whenever this app posts the change notification.
+public final class VaultChangeObserver: @unchecked Sendable {
+  private let observer: any NSObjectProtocol
+
+  public init(name: String = VaultConfiguration.changeNotification, handler: @escaping @Sendable () -> Void) {
+    observer = NotificationCenter.default.addObserver(forName: .init(name), object: nil, queue: nil) { _ in
+      DispatchQueue.main.async { handler() }
+    }
+  }
+
+  deinit { NotificationCenter.default.removeObserver(observer) }
+}
 #else
 /// The platform's notifier: a change file.
 public typealias SystemChangeNotifier = FileChangeNotifier

@@ -6,6 +6,9 @@
   #elseif os(Linux) || os(Android)
     import SecretService
   #endif
+  #if os(Android)
+    import SwiftUIPortability
+  #endif
 
   /// Keychain status codes, as Apple's Security framework numbers them.
   public typealias OSStatus = Int32
@@ -24,7 +27,12 @@
   ///
   /// There are no access groups here: `accessGroup` is ignored, and every program of the user can ask for any item. So
   /// the split between what every app reads and what only Vault reads (`VaultConfiguration.secretsGroup`) means nothing
-  /// off Apple platforms, and `isEntitled(to:)` is always true.
+  /// on Windows and Linux, and `isEntitled(to:)` is always true.
+  ///
+  /// On Android every app has its own storage, so the Vault app keeps what the apps share and gives each what its group
+  /// would hold on Apple platforms (v57/SwiftUI's `SharedStore`, the rules are in Vault's `App/Android/AndroidManifest.xml`);
+  /// the calls here are the same. With no Vault app on the device an app keeps everything itself, and hands it over when
+  /// Vault arrives.
   ///
   /// Anywhere else (Android, say) there's no backend yet: a Debug build keeps items in a JSON file only the user can read,
   /// and a Release build refuses (`errSecNotAvailable`), so a release can't quietly keep passwords in a plain file.
@@ -62,11 +70,32 @@
 
     /// Every app of the user shares the items.
     public static let isShared = true
-    /// No groups here, so no app reads only the records' keys.
-    public static let readsRecordsOnly = false
 
-    /// Nothing tells one program of the user from another here.
-    public static func isEntitled(to group: String) -> Bool { true }
+    #if os(Android)
+      /// Whether the Vault app keeps the shared items for this app.
+      static let isGuest = AndroidServices.call("shared.role")?[0] == "guest"
+      private static func isShared(_ name: String) -> Bool { AndroidServices.call("shared.access", [name])?[0] == "rw" }
+
+      /// Get, Player and Hub: the Vault app gives them the vault's keys and no secret.
+      public static let readsRecordsOnly = isGuest && !isShared("dev.v57.vault.secrets|synced|/")
+      private static let keepsHubKeys = !isGuest || isShared("dev.v57.vault|device|/hub.device-key")
+
+      /// Whether this app may use an access group's items: all of them, while there's no Vault app to keep them.
+      public static func isEntitled(to group: String) -> Bool {
+        switch group {
+        case VaultConfiguration.secretsGroup: !isGuest
+        case VaultConfiguration.deviceGroup: keepsHubKeys
+        case VaultConfiguration.keychainGroup: !readsRecordsOnly
+        default: true
+        }
+      }
+    #else
+      /// No groups here, so no app reads only the records' keys.
+      public static let readsRecordsOnly = false
+
+      /// Nothing tells one program of the user from another here.
+      public static func isEntitled(to group: String) -> Bool { true }
+    #endif
 
     /// Whether keychain calls can work in this build.
     public static var isAvailable: Bool { Store.isAvailable }

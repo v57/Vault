@@ -471,12 +471,7 @@ extension VaultStore {
     let id = "\(deviceID).\(bundle)"
     let existing = try record(VaultDeviceKey.self, id: id)
     if let existing, existing.publicKey == line, existing.deviceName == name { return }
-    #if os(macOS)
-      let platform = "macOS"
-    #else
-      let platform = "iOS"
-    #endif
-    try save(VaultDeviceKey(id: id, deviceName: name, publicKey: line, platform: platform, app: bundle, device: deviceID))
+    try save(VaultDeviceKey(id: id, deviceName: name, publicKey: line, platform: VaultDevice.platform, app: bundle, device: deviceID))
   }
 
   static var appName: String {

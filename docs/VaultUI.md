@@ -25,7 +25,7 @@ so they need ComponentKit's root modifier (`.componentKit()`) on the window.
 - **Linux, Windows**: builds, through ComponentKit on v57/SwiftUI (Git ships with it there). As on iOS,
   `VaultRemoteSettings` lists the devices only and there are no SSH agent panels. The iCloud card says the platform
   has no iCloud.
-- **Android**: not built or tested.
+- **Android**: builds and runs, through ComponentKit on v57/SwiftUI, with the same settings as iOS and no iCloud.
 
 ## Getting started
 

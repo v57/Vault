@@ -55,6 +55,10 @@ On the Mac the copy is marked concealed and transient, so clipboard managers tha
   keychain place only Vault and its AutoFill extension can read. The other v57 apps hold the vault keys, so they open
   your records (a login's title, website and username, say) and the passwords they connect with (SSH hosts, databases,
   remotes), but not those secrets. Get and Player hold only a copy of the vault keys and no passwords at all.
+- On Android there's no iCloud Keychain: the vault stays on the device. Each app seals its keys and passwords with a key
+  that only Android's Keystore can open, and the other v57 apps, signed with the same key, ask Vault for what they may have (the vault
+  keys, the device's SSH key, the passwords of SSH hosts and databases and the GitHub sign-in), never logins, codes,
+  cards or passkeys.
 - Each device's SSH key is made in its Secure Enclave and never leaves it. A backup can bring it back only on the same
   device. A key made since 4 November 2026 signs only after you confirm it's you, where the device has a password.
 - Encrypted folders encrypt file names as well as contents. See [Encrypted Folders](Encrypted-Folders.md).

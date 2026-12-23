@@ -18,7 +18,7 @@ it doesn't encrypt folders on disk (that's [VaultFiles](VaultFiles.md)) and it d
 
 ## Platforms
 
-<!-- platforms: macos ios linux=partial windows=partial -->
+<!-- platforms: macos ios linux=partial windows=partial android=partial -->
 
 - **macOS 14, iOS/iPadOS 17**: everything. iCloud sync needs the entitlements below and an iCloud account. The SSH
   agent (`VaultSSHAgent`), `VaultAuthorizedKeys.user` and `VaultSSHDConfig` are macOS only.
@@ -29,12 +29,19 @@ it doesn't encrypt folders on disk (that's [VaultFiles](VaultFiles.md)) and it d
 - **Windows**: builds; the tests build. Keychain items go to the Credential Manager, a large item split into pieces.
   The device's SSH key is sealed with DPAPI. Changes are announced through a change file in the temporary folder
   instead of a Darwin notification.
-- **Linux and Windows** have no iCloud (`CloudSync` keeps the same API and never runs), no app lock (`VaultAppLock`
-  always unlocks) and no system AutoFill list. Records can still sync between devices through a Hub (`HubSync`).
-  There are no keychain groups there, so **any program of the user can read the secrets**, as with other password
+- **Linux, Windows and Android** have no iCloud (`CloudSync` keeps the same API and never runs), no app lock (`VaultAppLock`
+  always unlocks on Linux and Windows) and no system AutoFill list. Records can still sync between devices through a Hub (`HubSync`).
+  There are no keychain groups on Linux and Windows, so **any program of the user can read the secrets**, as with other password
   stores on those systems; the README's [What each app declares](../README.md#what-each-app-declares) has the table.
-- **Android**: not built or tested here. There is no keychain backend: a Debug build keeps items in a 0600 JSON file,
-  a Release build throws.
+- **Android 9 and later**: everything but iCloud and passkeys. An app's keychain items are files in its private
+  storage, each sealed with a random key that is itself sealed by an Android Keystore key, which never leaves the
+  device (the random key is in the app's memory while it runs); the SSH key is sealed the same way
+  and in memory while it's used. The **Vault app holds what the apps share**: the vault keys, this device's id and SSH
+  key, connection secrets and the GitHub sign-in, in a content provider that answers only apps signed with the same key
+  and gives each what its keychain groups give it on Apple platforms (`App/Android/AndroidManifest.xml`: Get, Player and
+  Hub get the keys but no secrets; no app gets logins, codes, cards or passkeys). Records go between the apps' stores
+  through sealed mailboxes there (`DeviceSync`). Each app keeps a sealed copy of the shared items it may read, so it
+  works on without Vault; with no Vault installed, each app has a vault of its own and hands it over once Vault is.
 - tvOS and visionOS aren't declared in `Package.swift`.
 
 ## Getting started

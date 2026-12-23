@@ -24,7 +24,7 @@ sync"); the user's side is in [Folder Sync](Folder-Sync.md).
 - **macOS 14, iOS/iPadOS 17**: everything.
 - **Linux**: builds, and the tests pass on Ubuntu 24.04.
 - **Windows**: builds; the tests build.
-- **Android**: not built or tested.
+- **Android**: builds; not tested.
 
 The engine contacts only the `RemoteFileSystem` it is given. Today VaultKit has backends for S3-compatible storage and
 local folders; SFTP, SMB, FTP and iCloud have none yet (`RemoteConnections` returns nil for them), so an app that

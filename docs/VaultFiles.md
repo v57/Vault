@@ -25,7 +25,7 @@ guarantees are in the README's [How it works](../README.md#how-it-works) ("Encry
   `SwiftUIPortability`); CryptoKit comes from v57/SwiftUI.
 - **Windows**: builds; the tests build. No `FolderWatcher`: seal on a timer. A crashed session can't be told from a
   running one there (no `flock`), so recover leftovers only at launch.
-- **Android**: not built or tested.
+- **Android**: builds; not tested.
 
 ## Getting started
 

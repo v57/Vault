@@ -23,7 +23,7 @@ sync). The design (device keys, certificates, pinning, the mirror, record sync) 
 - **Linux**: builds, and the tests pass on Ubuntu 24.04. The keys go to the Secret Service, like every VaultKit
   keychain item there.
 - **Windows**: builds; the tests build. The keys go to the Credential Manager.
-- **Android**: not built or tested.
+- **Android**: builds and runs. The keys are sealed; only the device's Android Keystore can open them.
 
 A plain `ws://` address beyond the local network is refused (`notEncrypted`): nothing is sent to it. Use `wss://`.
 

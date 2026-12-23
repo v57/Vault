@@ -704,14 +704,20 @@ public final class VaultStore: @unchecked Sendable {
   // MARK: Backups
 
   /// Every item this device can open, deleted ones too, for an encrypted backup (`VaultBackup`), and how many rows don't
-  /// open here (their key hasn't arrived, or the store refuses them): those aren't in it.
+  /// open here (their key hasn't arrived, or the store refuses them): those aren't in it. Deleted ones that don't open,
+  /// such as a replaced recovery key's copies, are nothing anyone would miss, so they aren't counted.
   public func backupItems() throws -> (items: [VaultItem], leftOut: Int) {
     try withLock {
       try withKeySweep {
         var items: [VaultItem] = []
         var leftOut = 0
-        for id in try database.query("SELECT id FROM items ORDER BY id").compactMap({ $0[0].text }) {
-          if let item = try loadRow(id: id)?.item, !item.kind.isEmpty { items.append(item) } else { leftOut += 1 }
+        for row in try database.query("SELECT id, deleted FROM items ORDER BY id") {
+          guard let id = row[0].text else { continue }
+          if let item = try loadRow(id: id)?.item, !item.kind.isEmpty {
+            items.append(item)
+          } else if row[1].int == 0 {
+            leftOut += 1
+          }
         }
         return (items, leftOut)
       }

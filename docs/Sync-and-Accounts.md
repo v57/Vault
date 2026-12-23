@@ -20,6 +20,9 @@ The sidebar's status shows where your vault syncs. **Items** says when it last g
 
 To sync with devices that have no iCloud (Linux, Windows, Android), connect them through your own [Hub](Hub.md).
 
+On Android, the v57 apps on one device share the vault through the Vault app: hosts, connections, notes and their
+passwords, and this device's SSH key. Without it, each app keeps its own until you install Vault.
+
 ## Turn iCloud off
 
 **Settings ▸ Privacy ▸ Use iCloud** (also in **Settings ▸ Sync**) is one switch for every v57 app on this device.

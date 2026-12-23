@@ -75,6 +75,10 @@ public final class Vault {
   @ObservationIgnored public let store: VaultStore?
   /// The app's sync engine: Personal's, which carries the accounts too.
   @ObservationIgnored public internal(set) var sync: CloudSync?
+  #if os(Android)
+    /// Carries changes between this app and the others on the device.
+    @ObservationIgnored private var deviceSync: DeviceSync?
+  #endif
   /// Personal, for an account's vault that `Vaults` opened.
   @ObservationIgnored weak var personal: Vault?
   /// Called after every reload that read the store (`Vaults` follows Personal's accounts).
@@ -119,6 +123,9 @@ public final class Vault {
       Task { @MainActor in self?.syncChanged() }
     }
     sync?.start()
+    #if os(Android)
+      deviceSync = DeviceSync(vault: self, store: store)
+    #endif
     markSeen()
   }
 

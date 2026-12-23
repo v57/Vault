@@ -79,7 +79,7 @@ public enum VaultIdentity {
     let key = try SecureEnclave.P256.Signing.PrivateKey()
     do {
       try keychain.addNew(
-        key.dataRepresentation, account: account,
+        blob(of: key), account: account,
         options: .init(synchronizable: false, label: "v57 SSH key (Secure Enclave)"))
     } catch VaultKeychain.KeychainError.status(errSecDuplicateItem) {
       // Another app made it a moment ago: use that one.
@@ -87,6 +87,15 @@ public enum VaultIdentity {
     }
     cached = key
     return key
+  }
+
+  /// The key as the keychain keeps it. On Android, where every app seals its keys with one of its own, in the form the
+  /// other v57 apps open too, unless no other app reads this one.
+  private static func blob(of key: SecureEnclave.P256.Signing.PrivateKey) -> Data {
+    #if os(Android)
+      if !VaultKeychain.readsRecordsOnly { return key.sharedDataRepresentation }
+    #endif
+    return key.dataRepresentation
   }
 
   /// The key the keychain holds, as whatever it was made: this never makes or changes one.
@@ -101,6 +110,12 @@ public enum VaultIdentity {
     guard let key = try? SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob) else {
       throw IdentityError.invalidKey
     }
+    #if os(Android)
+      // One made before the apps shared it: only the app that made it can put it in the form the others open.
+      if !key.isShared(blob), !VaultKeychain.readsRecordsOnly {
+        try keychain.write(self.blob(of: key), account: account, options: .init(synchronizable: false, label: "v57 SSH key"))
+      }
+    #endif
     cached = key
     return key
   }
@@ -116,7 +131,8 @@ public enum VaultIdentity {
     defer { lock.unlock() }
     guard (try keychain.read(account, options: .thisDevice)) == nil else { return }
     let key = try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob)
-    try keychain.addNew(blob, account: account, options: .init(synchronizable: false, label: "v57 SSH key (Secure Enclave)"))
+    try keychain.addNew(
+      self.blob(of: key), account: account, options: .init(synchronizable: false, label: "v57 SSH key (Secure Enclave)"))
     cached = key
   }
 

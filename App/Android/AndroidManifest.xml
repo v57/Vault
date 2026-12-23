@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Vault needs of Android beyond the app every v57 app is (v57/SwiftUI's Android/demo). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- Scan Code and invitations. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application>
+        <!-- What the v57 apps share on this device, for apps signed with the same key: the vault's keys, this device's id
+             and SSH key, connection passwords, the GitHub sign-in and the records as they change. As on Apple platforms
+             (Vault's docs/SECURITY.md), Get, Player and Hub get the keys and no secret, Hub also this device's Hub keys,
+             and no app gets logins, codes, cards or passkeys: those it kept while there was no Vault it hands over. -->
+        <provider
+            android:name="dev.v57.swiftui.SharedStoreProvider"
+            android:authorities="dev.v57.vault.shared"
+            android:exported="true">
+            <meta-data android:name="rules" android:value="rw:dev.v57.vault|synced|/ rw:dev.v57.vault|device|/device-id rw:dev.v57.vault|device|/ssh-identity rw:dev.v57.device-seal/shared rw:dev.v57.vault.secrets|synced|/ rw:dev.v57.vault.secrets|device|/ rw:dev.v57.github|device|/ rw:dev.v57.github. a:dev.v57.secrets|" />
+            <meta-data android:name="rules.dev.v57.get" android:value="r:dev.v57.vault|synced|/ r:dev.v57.vault|device|/device-id a:dev.v57.vault.secrets| a:dev.v57.secrets|" />
+            <meta-data android:name="rules.dev.v57.player" android:value="r:dev.v57.vault|synced|/ r:dev.v57.vault|device|/device-id a:dev.v57.vault.secrets| a:dev.v57.secrets|" />
+            <meta-data android:name="rules.dev.v57.hub" android:value="r:dev.v57.vault|synced|/ r:dev.v57.vault|device|/device-id rw:dev.v57.vault|device|/hub. a:dev.v57.vault.secrets| a:dev.v57.secrets|" />
+        </provider>
+        <!-- Fills passwords and one-time codes once the user picks Vault for it in the system's settings. -->
+        <service
+            android:name="dev.v57.swiftui.AutofillProvider"
+            android:exported="true"
+            android:label="${appLabel}"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
+        </service>
+        <activity
+            android:name="dev.v57.swiftui.AutofillActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|density|uiMode|locale|layoutDirection|fontScale"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="dev.v57.swiftui.library" android:value="${swiftLibrary}" />
+        </activity>
+        <!-- Invitations and links to items; PDFs and pictures to keep. -->
+        <activity
+            android:name="dev.v57.swiftui.OpenActivity"
+            android:exported="true"
+            tools:replace="android:exported">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="v57vault" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <!-- Vault's Documents in Files, as on iPhone and iPad. -->
+        <provider
+            android:name="dev.v57.swiftui.AppDocuments"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
+        </provider>
+    </application>
+</manifest>
