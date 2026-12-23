@@ -154,6 +154,31 @@ public final class NotesMirror: @unchecked Sendable {
     queue.sync { reconcile() }
   }
 
+  // MARK: - Deletions the user asked for
+
+  /// The files and folders the app is deleting for the user, by path. Shared by every mirror: the one that runs the
+  /// passes may be another window's (`holdsLock()`).
+  nonisolated(unsafe) private static var announcedRemovals: Set<String> = []
+  private static let removalsLock = NSLock()
+
+  /// Tells the mirror that the user deletes this file or folder: its notes go from the vault too, even when they were
+  /// the last ones in the notes folder (which otherwise reads as a folder that vanished). Call it before deleting,
+  /// and `didNotRemove(_:)` if the file stayed.
+  public static func willRemove(_ url: URL) {
+    let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+    _ = removalsLock.withLock { announcedRemovals.insert(path) }
+  }
+
+  /// The deletion announced with `willRemove(_:)` failed.
+  public static func didNotRemove(_ url: URL) {
+    let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+    _ = removalsLock.withLock { announcedRemovals.remove(path) }
+  }
+
+  private static func removals(under folder: URL) -> Set<String> {
+    removalsLock.withLock { announcedRemovals.filter { $0.hasPrefix(folder.path + "/") } }
+  }
+
   // MARK: - The pass
 
   private struct LocalFile {
@@ -169,14 +194,23 @@ public final class NotesMirror: @unchecked Sendable {
   private func reconcile() -> Report {
     var report = Report()
     guard FileManager.default.fileExists(atPath: folder.path), holdsLock() else { return report }
+    // Announced before their files go: what was already gone before the scan is settled by this pass.
+    let settled = Self.removals(under: folder).filter { !FileManager.default.fileExists(atPath: $0) }
     let files = scan()
+    let removals = Self.removals(under: folder)
     guard let notes = try? store.items(kind: VaultNote.kind), let others = try? store.items(kind: VaultNoteFile.kind)
     else { return report }
     let records = Dictionary((notes + others).map { ($0.id, $0) }) { first, _ in first }
 
     // A folder whose every known file vanished is more likely unmounted or replaced than emptied: start over
-    // rather than delete every note.
-    if files.isEmpty, index.entries.count > 3 { index.entries = [:] }
+    // rather than delete every note. The notes the user deleted in the app (`willRemove`) are deleted all the same:
+    // deleting the last folder brought its notes back.
+    if files.isEmpty, index.entries.count > 3 {
+      index.entries = index.entries.filter { entry in
+        let path = folder.path + "/" + entry.value.path
+        return removals.contains { path == $0 || path.hasPrefix($0 + "/") }
+      }
+    }
 
     // Files by note id: the extended attribute, else the path the id had last time.
     var byID: [String: LocalFile] = [:]
@@ -243,6 +277,7 @@ public final class NotesMirror: @unchecked Sendable {
     passRecords = [:]
     saveIndex()
     movedEntries = [:]
+    Self.removalsLock.withLock { Self.announcedRemovals.subtract(settled) }
     return report
   }
 

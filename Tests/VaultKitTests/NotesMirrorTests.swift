@@ -264,6 +264,38 @@ struct NotesMirrorTests {
     #expect(try read("a.md", in: folder) == "a")
   }
 
+  /// Deleting the last folder in the app brought its notes back a moment later.
+  @Test func theLastNotesDeletedInTheAppStayDeleted() throws {
+    let (mirror, store, folder) = try make()
+    for name in ["a", "b", "c", "d"] { try write(name, "Samples/\(name).md", in: folder) }
+    try write("e", "e.md", in: folder)
+    mirror.reconcileNow()
+    let samples = folder.appendingPathComponent("Samples")
+    NotesMirror.willRemove(samples)
+    // A pass before the files are gone changes nothing, and the announcement stands.
+    mirror.reconcileNow()
+    #expect(try notes(store).count == 5)
+    try FileManager.default.removeItem(at: samples)
+    // The one note nobody deleted vanished with them: it's kept.
+    try FileManager.default.removeItem(at: folder.appendingPathComponent("e.md"))
+    mirror.reconcileNow()
+    #expect(try notes(store).map(\.name) == ["e"])
+    #expect(!FileManager.default.fileExists(atPath: samples.appendingPathComponent("a.md").path))
+    #expect(try read("e.md", in: folder) == "e")
+  }
+
+  @Test func aDeletionThatFailedExplainsNothing() throws {
+    let (mirror, store, folder) = try make()
+    for name in ["a", "b", "c", "d"] { try write(name, "Samples/\(name).md", in: folder) }
+    mirror.reconcileNow()
+    let samples = folder.appendingPathComponent("Samples")
+    NotesMirror.willRemove(samples)
+    NotesMirror.didNotRemove(samples)
+    try FileManager.default.removeItem(at: samples)
+    mirror.reconcileNow()
+    #expect(try notes(store).count == 4)
+  }
+
   @Test func aVaultStartedOverDeletesNothing() throws {
     let (mirror, _, folder) = try make()
     for name in ["a", "b", "c", "d"] { try write(name, "\(name).md", in: folder) }
