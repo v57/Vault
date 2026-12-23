@@ -32,7 +32,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|density|uiMode|locale|layoutDirection|fontScale"
-            android:theme="@android:style/Theme.DeviceDefault.DayNight"
+            android:theme="@style/Theme.SwiftUI"
             android:windowSoftInputMode="adjustResize">
             <meta-data android:name="dev.v57.swiftui.library" android:value="${swiftLibrary}" />
         </activity>
