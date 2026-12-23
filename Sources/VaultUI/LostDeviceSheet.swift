@@ -91,6 +91,10 @@ public final class VaultLostDeviceFlow {
 
   public func reset(_ id: String) { progress[id] = nil }
 
+  /// Whether the device may be in the user's Apple account, where iCloud Keychain gives it the vault keys: any of theirs,
+  /// seen from an Apple device; from another one, only a Mac, an iPhone or an iPad.
+  public var isInAppleAccount: Bool { VaultICloud.isSupported || ["macOS", "iOS"].contains(device.platform) }
+
   /// The user removed it from the Apple account, which only they can do.
   public func confirmLeftAppleAccount() {
     progress[Self.appleAccount] = .done(String(localized: "You removed it from your Apple Account."))
@@ -196,10 +200,14 @@ public struct VaultLostDeviceSheet: View {
 
   /// What Lost Device… does, for its menu row's preview: it opens this sheet, whose steps each wait for a click.
   public static func menuPreview(_ deviceName: String) -> String {
-    String(localized: """
-      Shows the steps to cut \(deviceName) off: your Apple Account, your vault, your servers, your keys. Each runs \
-      only when you click it.
-      """)
+    VaultICloud.isSupported
+      ? String(localized: """
+        Shows the steps to cut \(deviceName) off: your Apple Account, your vault, your servers, your keys. Each runs \
+        only when you click it.
+        """)
+      : String(localized: """
+        Shows the steps to cut \(deviceName) off: your vault, your servers, your keys. Each runs only when you click it.
+        """)
   }
 
   /// Where the user removes a device: it can't be done from here.
@@ -213,7 +221,7 @@ public struct VaultLostDeviceSheet: View {
     ) {
       ScrollView {
         VStack(alignment: .leading, spacing: KitMetrics.gutter) {
-          appleAccountStep
+          if flow.isInAppleAccount { appleAccountStep }
           trustStep
           serversStep
           rotateStep
@@ -247,9 +255,12 @@ public struct VaultLostDeviceSheet: View {
     }
   }
 
+  /// The Apple account's step comes first where there is one.
+  private func number(_ step: Int) -> String { "\(flow.isInAppleAccount ? step : step - 1)" }
+
   private var trustStep: some View {
     FormCard(
-      "2. Stop Trusting It",
+      "\(number(2)). Stop Trusting It",
       footer: flow.hubs.isEmpty
         ? "To revoke it on your Hubs too, do this step in the Vault app, which connects to them." : "A Hub stops letting it in at once."
     ) {
@@ -265,7 +276,7 @@ public struct VaultLostDeviceSheet: View {
 
   private var serversStep: some View {
     FormCard(
-      "3. Take It Off Your Servers",
+      "\(number(3)). Take It Off Your Servers",
       footer: flow.servers.isEmpty
         ? "To take it off other machines, do this step in the Vault app, which can sign in to them."
         : """
@@ -292,13 +303,17 @@ public struct VaultLostDeviceSheet: View {
 
   private var rotateStep: some View {
     FormCard(
-      "4. Make a New Vault Key",
-      footer: flow.leftAppleAccount
+      "\(number(4)). Make a New Vault Key",
+      footer: flow.leftAppleAccount || !flow.isInAppleAccount
         ? "It keeps what it copied before, and can’t write to your vault after this."
         : "It’s still in your Apple Account as far as this \(KitDevice.name) knows, so it would get the new key too: step 1 first."
     ) {
       FormRow(
-        "New Vault Key", help: help(VaultLostDeviceFlow.rotate, "Seals every record again. Your other devices get it through iCloud Keychain, so iCloud has to be on here (Settings › Privacy)."),
+        "New Vault Key", help: help(
+          VaultLostDeviceFlow.rotate,
+          VaultICloud.isSupported
+            ? "Seals every record again. Your other devices get it through iCloud Keychain, so iCloud has to be on here (Settings › Privacy)."
+            : "Seals every record again. Your other devices can’t read what’s new until you add them again with an invite."),
         systemImage: "key.horizontal", hue: .orange
       ) {
         trailing(VaultLostDeviceFlow.rotate, title: "Make New Key") { flow.rotateKeys() }
