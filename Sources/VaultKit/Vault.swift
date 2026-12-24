@@ -382,7 +382,9 @@ public final class Vault {
 
   /// The host key trusted for a host, in the store that holds it.
   public func knownHost(for host: VaultHost) -> VaultKnownHost? {
-    (try? trustStore(for: host)?.knownHost(for: host)) ?? nil
+    // Asked of the store, but a view showing it follows a key being trusted or forgotten.
+    _ = (host.isDevice ? personalVault : self).knownHosts
+    return (try? trustStore(for: host)?.knownHost(for: host)) ?? nil
   }
 
   /// This Mac as the others reach it, when it lets them in (`VaultStore.publishDeviceHost`).
