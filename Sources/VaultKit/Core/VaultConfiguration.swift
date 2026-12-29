@@ -81,8 +81,19 @@ public enum VaultConfiguration {
   /// `defaultDirectory()` for a process keeping real secrets, worked out once: the keychain asks for each synced item.
   private static let storeDirectoryOnce = defaultDirectory()
 
+  /// `VAULT_THROWAWAY=<folder>` in a Debug build: a vault to test with, which every app started with that folder shares.
+  /// Secrets stay in memory, the records are sealed with a key that is the same in every run, and iCloud is off, so
+  /// neither the user's store nor the keychain is touched.
+  static let throwawayDirectory: URL? = {
+    #if DEBUG
+      ProcessInfo.processInfo.environment["VAULT_THROWAWAY"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    #else
+      nil
+    #endif
+  }()
+
   /// The store's folder in a run with secrets in memory, one per process.
-  private static let memoryRunDirectory = FileManager.default.temporaryDirectory
+  private static let memoryRunDirectory = throwawayDirectory ?? FileManager.default.temporaryDirectory
     .appendingPathComponent("dev.v57.vault-\(UUID().uuidString)", isDirectory: true)
 
   /// Whether this build is signed with the app group. Unsandboxed macOS apps get a container URL for any group,

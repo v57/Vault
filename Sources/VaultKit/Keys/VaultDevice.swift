@@ -23,6 +23,7 @@ public enum VaultDevice {
   public static let id: String = {
     #if DEBUG
       if let id = ProcessInfo.processInfo.environment["VAULT_DEVICE"] { return id }
+      if VaultConfiguration.throwawayDirectory != nil { return "throwaway" }
     #endif
     if VaultSecrets.isInMemory { return UUID().uuidString.lowercased() }
     let keychain = VaultKeychain()

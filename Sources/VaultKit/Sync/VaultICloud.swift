@@ -30,6 +30,7 @@ public enum VaultICloud {
     #if REVIEW_DEMO_VAULT
       return true
     #else
+      if VaultConfiguration.throwawayDirectory != nil { return true }
       return FileManager.default.fileExists(atPath: VaultConfiguration.iCloudOffFile.path)
     #endif
   }

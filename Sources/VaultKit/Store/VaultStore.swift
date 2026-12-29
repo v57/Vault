@@ -130,7 +130,10 @@ public final class VaultStore: @unchecked Sendable {
   /// The keychain's keys, or keys of the process's own while the secrets are in memory (tests, demo and in-memory
   /// runs): those never touch the keychain.
   public static func defaultKeys() -> VaultKeyProvider {
-    VaultSecrets.isInMemory ? MemoryKeyProvider() : KeychainKeyProvider()
+    if VaultConfiguration.throwawayDirectory != nil {
+      return MemoryKeyProvider(keys: ["0000000000000001": SymmetricKey(data: Data(repeating: 7, count: 32))])
+    }
+    return VaultSecrets.isInMemory ? MemoryKeyProvider() : KeychainKeyProvider()
   }
 
   public convenience init(

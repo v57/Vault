@@ -26,6 +26,10 @@ public enum VaultSecrets {
       VaultPersonalIdentity.useInMemoryStore()
       return MemorySecretBacking()
     #else
+      if VaultConfiguration.throwawayDirectory != nil {
+        VaultPersonalIdentity.useInMemoryStore()
+        return MemorySecretBacking()
+      }
       return VaultSecretTiers.forThisApp(shared: keychain, vaultOnly: vaultOnlyKeychain)
     #endif
   }()

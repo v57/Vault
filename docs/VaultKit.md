@@ -352,7 +352,8 @@ import VaultKit
 
 With secrets in memory, `VaultConfiguration.defaultDirectory()` is a temporary folder too, so even `Vault.shared` in
 a test or a demo run can't write to the user's store. In a Debug build, `VAULT_DIRECTORY` points the store at a folder
-of your choice (a second "device" on one Mac).
+of your choice (a second "device" on one Mac). `VAULT_THROWAWAY=<folder>` gives every app started with it one vault to
+test with: secrets in memory, iCloud off, the user's store and keychain untouched.
 
 VaultKit's own tests have fakes in `Tests/VaultKitTests/Support/`: `FakeCloud` (several devices and apps against one
 fake CloudKit; the sync rules live in `SyncCoordinator` so they can run against it), `FakeS3`, `FakeDatabase`,
