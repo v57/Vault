@@ -4,6 +4,7 @@ import Observation
 import SwiftUI
 import VaultHub
 import VaultKit
+import VaultUI
 
 /// What the sidebar opens.
 nonisolated enum SidebarItem: Hashable, Sendable {
@@ -180,6 +181,7 @@ final class AppModel {
       // and even then not at launch: only once the user opens a screen that shows the Hubs (`HubEngine.connect`), so
       // nothing on the network is reached, and no Local Network prompt comes up, before the user asks (V-034).
       vault.startSync()
+      VaultInterface.follow(vault)
       let hubs = HubDirectory(vault: vault)
       #if DEBUG
         // `--add-hub <ws address>`: adds a Hub and connects this device to it, for device tests without typing
