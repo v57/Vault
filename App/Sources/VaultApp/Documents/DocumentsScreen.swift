@@ -42,7 +42,6 @@ private struct DocumentLibrary: View {
   @KitStorage("documents.list") private var showsList = false
   @State private var listSelection: Set<String> = []
   @State private var scanning = false
-  @State private var pushed: String?
 
   private var vault: Vault { app.vault }
 
@@ -176,7 +175,6 @@ private struct DocumentLibrary: View {
         if case .success(let urls) = result { app.importDocuments(urls) }
       }
     #endif
-    .navigationDestination(item: $pushed) { id in DocumentPageScreen(documentID: id) }
   }
 
   #if os(iOS)
@@ -239,19 +237,19 @@ private struct DocumentLibrary: View {
       ForEach(vault.documentCollections) { collection in
         let inside = documents.filter { $0.collection == collection.id }
         if !inside.isEmpty {
-          CollectionSection(collection: collection, documents: inside, limit: 4, pushed: $pushed)
+          CollectionSection(collection: collection, documents: inside, limit: 4)
         }
       }
       let unfiled = documents.filter { $0.collection.isEmpty || vault.collection(id: $0.collection) == nil }
       if !unfiled.isEmpty {
         CollectionSection(
           collection: VaultDocumentCollection(id: DocumentScope.inbox, name: String(localized: "Inbox"), symbol: "tray", color: "gray"),
-          documents: unfiled, limit: 4, pushed: $pushed)
+          documents: unfiled, limit: 4)
       }
     } else if !documents.isEmpty {
       let collection = vault.collection(id: scope)
         ?? VaultDocumentCollection(id: scope, name: filter == .all ? title : filter.title, symbol: scope == DocumentScope.inbox ? "tray" : "doc", color: scope == DocumentScope.inbox ? "gray" : "purple")
-      CollectionSection(collection: collection, documents: documents, limit: nil, pushed: $pushed)
+      CollectionSection(collection: collection, documents: documents, limit: nil)
     }
   }
 
@@ -392,7 +390,6 @@ private struct CollectionSection: View {
   let documents: [VaultDocument]
   /// Cards shown before Show All; nil for every one.
   let limit: Int?
-  @Binding var pushed: String?
   @Environment(AppModel.self) private var app
   @Environment(\.kitIdiom) private var idiom
 
@@ -405,7 +402,7 @@ private struct CollectionSection: View {
       systemImage: DocumentSymbol.image(collection.symbol), hue: Hue(colorName: collection.color)
     ) {
       KitDocumentGrid(minimumWidth: idiom == .phone ? 140 : 160) {
-        ForEach(shown) { document in DocumentCard(document: document, pushed: $pushed) }
+        ForEach(shown) { document in DocumentCard(document: document) }
       }
       .padding(.horizontal, 2)
     } accessory: {
@@ -420,7 +417,6 @@ private struct CollectionSection: View {
 /// A document's card: its first page, the next event's days in the corner, the holder and the date that matters.
 struct DocumentCard: View {
   let document: VaultDocument
-  @Binding var pushed: String?
   @Environment(AppModel.self) private var app
   @Environment(\.kitIdiom) private var idiom
   @State private var deleting: [String] = []
@@ -445,7 +441,7 @@ struct DocumentCard: View {
       Text(line)
     } action: {
       app.selectedDocument = document.id
-      if idiom == .phone { pushed = document.id }
+      if idiom == .phone { app.documentPath = [.pages(document.id)] }
     } open: {
       open()
     }
@@ -458,7 +454,7 @@ struct DocumentCard: View {
 
   private func open() {
     app.selectedDocument = document.id
-    if idiom == .phone { pushed = document.id } else { app.openDocument = document.id }
+    if idiom == .phone { app.documentPath = [.pages(document.id)] } else { app.openDocument = document.id }
   }
 
   /// "Aiko · until 2032", "Haus&Hof · both".

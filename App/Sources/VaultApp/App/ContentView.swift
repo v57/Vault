@@ -161,7 +161,7 @@ struct DetailView: View {
   var body: some View {
     if idiom == .phone {
       // Screens push their items (a login's page, a file's preview) on a stack of their own.
-      NavigationStack { screen }
+      PhoneStack { screen }
     } else {
       screen.kitPageChange(app.selection)
     }
@@ -200,6 +200,26 @@ struct DetailView: View {
       #endif
     case .settings: TouchSettingsScreen()
     }
+  }
+}
+
+/// iPhone: a screen's own stack, its path the document pages. A view of its own, so a push doesn't update the screen.
+private struct PhoneStack<Screen: View>: View {
+  @ViewBuilder var screen: Screen
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    @Bindable var app = app
+    NavigationStack(path: $app.documentPath) {
+      screen
+        .navigationDestination(for: DocumentRoute.self) { route in
+          switch route {
+          case .pages(let id): DocumentPageScreen(documentID: id)
+          case .details(let id): DocumentDetailsPage(documentID: id)
+          }
+        }
+    }
+    .onChange(of: app.selection) { _, _ in app.documentPath = [] }
   }
 }
 

@@ -156,7 +156,7 @@ struct SyncFolderView: View {
     .phoneBottomBar(prompt: "Search \(folder.name)", search: $search) {
       Button("Sync Now", systemImage: "arrow.clockwise") { app.syncNow() }
     }
-    .navigationDestination(isPresented: $showsSettings) {
+    .pushedPage(isPresented: $showsSettings) {
       PushedDetail(title: folder.name, meta: [String(localized: "Synced folder"), folder.isEncrypted ? String(localized: "encrypted here") : String(localized: "plain here")], systemImage: "folder", hue: .blue) {
         SyncInspector(folder: folder)
       } trailing: {

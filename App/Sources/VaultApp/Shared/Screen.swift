@@ -24,7 +24,7 @@ struct ListAndInspector<Main: View, Inspector: View>: View {
   var body: some View {
     if idiom == .phone {
       main.kitPane(.content)
-        .navigationDestination(isPresented: pushed) { PushedInspector { inspector } }
+        .pushedPage(isPresented: pushed) { PushedInspector { inspector } }
     } else {
       // The width offered, not the width taken: side by side, the split asked for more than the detail column had
       // (420 + 300 in about 560 on an iPad Air in portrait with the sidebar) and ran the inspector off the edge.
@@ -59,6 +59,26 @@ struct ListAndInspector<Main: View, Inspector: View>: View {
     }
   }
 }
+
+extension View {
+  /// Pushes `page` while `isPresented`. Use it instead of `navigationDestination(isPresented:)`, which can hang the app
+  /// for good (iOS 27.3): that one compares the page it is given with the last one on each update, and a page holding
+  /// closures (buttons, bindings: every inspector) never compares equal, so when a frame came late (a busy or just
+  /// started device) SwiftUI asked for the same push again and again inside one layout pass. The `item:` form makes
+  /// the page only when it pushes.
+  ///
+  /// Only on a stack's root screen: a page that was itself pushed is made anew on each such pass, and its own
+  /// destination with it, in either form. A second level goes on the stack's path (`DocumentRoute`).
+  func pushedPage<Page: View>(isPresented: Binding<Bool>, @ViewBuilder page: @escaping () -> Page) -> some View {
+    navigationDestination(
+      item: Binding<PushedPageToken?>(
+        get: { isPresented.wrappedValue ? PushedPageToken() : nil }, set: { isPresented.wrappedValue = $0 != nil })
+    ) { _ in page() }
+  }
+}
+
+/// The item `pushedPage` pushes: always the same one.
+private struct PushedPageToken: Hashable {}
 
 /// An inspector's cards pushed on iPhone: its own header names it, so the bar holds only Back.
 struct PushedInspector<Content: View>: View {

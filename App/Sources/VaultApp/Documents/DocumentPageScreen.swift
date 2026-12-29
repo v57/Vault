@@ -36,6 +36,27 @@ enum DocumentPages {
   }
 }
 
+/// A document's pages on iPhone's stack: values on its path, so the details push over the pages safely (`pushedPage`).
+enum DocumentRoute: Hashable {
+  case pages(String)
+  case details(String)
+}
+
+/// iPhone: a document's inspector over its pages.
+struct DocumentDetailsPage: View {
+  let documentID: String
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    if let document = app.vault.documents.first(where: { $0.id == documentID }) {
+      PushedInspector { DocumentInspector(document: document, isOpen: true) }
+    } else {
+      // Deleted, here or on another device: back to the pages, which say so.
+      Color.clear.onAppear { app.documentPath.removeAll { $0 == .details(documentID) } }
+    }
+  }
+}
+
 /// Board 02: a document open large, its pages in a strip under the viewer, the inspector beside it. The machine-
 /// readable zone and what Find on Pages matches are marked on the page, read on this device when the page shows.
 struct DocumentPageScreen: View {
@@ -48,8 +69,6 @@ struct DocumentPageScreen: View {
   @State private var rotation = 0
   @State private var lines: [String: [PageTextLine]] = [:]
   @State private var search = ""
-  /// iPhone: the inspector (fields, Reminder, Duplicate, Delete) pushed over the pages.
-  @State private var showsDetails = false
   /// The pages full screen on black (V-045).
   @State private var showsFullScreen = false
 
@@ -59,7 +78,7 @@ struct DocumentPageScreen: View {
       let kind = vault.documentKinds[document.kind]
       let collection = vault.collection(id: document.collection)
       let current = pages.first { $0.id == page } ?? pages.first
-      ListAndInspector(name: "document", pushed: $showsDetails) {
+      ListAndInspector(name: "document") {
         VStack(spacing: 12) {
           KitPageViewer(
             imageData: current?.image ?? document.thumbnail, aspectRatio: current?.aspectRatio ?? kind.aspectRatio,
@@ -114,7 +133,8 @@ struct DocumentPageScreen: View {
         ToolGroup {
           Button("Share a Copy…", systemImage: "square.and.arrow.up") { app.sheet = .shareCopy(document.id) }
           Button("Edit", systemImage: "pencil") { app.sheet = .editDocument(document.id) }
-          if idiom == .phone { Button("Details", systemImage: "info.circle") { showsDetails = true } }
+          // iPhone: the inspector (fields, Reminder, Duplicate, Delete) pushed over the pages.
+          if idiom == .phone { Button("Details", systemImage: "info.circle") { app.documentPath.append(.details(document.id)) } }
         }
         if idiom != .phone { ToolbarSearch(text: $search, prompt: "Find on pages") }
       }

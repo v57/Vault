@@ -127,6 +127,8 @@ final class AppModel {
   /// The document the library has selected, and the one opened large in its place (board 02).
   var selectedDocument: String?
   var openDocument: String?
+  /// iPhone: the document pushed over the library, and its details over that.
+  var documentPath: [DocumentRoute] = []
   /// Pages on their way into Add Document: scanned, imported, dropped or opened in Vault.
   var documentImport = DocumentImport()
   /// Files other apps opened in Vault, until they're read together
