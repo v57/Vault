@@ -71,7 +71,6 @@ struct PushedInspector<Content: View>: View {
         .padding(.top, 4)
         .padding(.bottom, 24)
     }
-    .background(.kitWindow)
     .kitPane(.content)
     .kitToolbar("") { EmptyView() } tools: {}
     .navigationBarBackButtonHidden(true)

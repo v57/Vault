@@ -84,7 +84,6 @@ struct PhoneFolderView: View {
       .padding(.top, 4)
       .padding(.bottom, 24)
     }
-    .background(.kitWindow)
     .kitPane(.content)
     .kitToolbar(name, title: {
       KitTitle(
@@ -187,7 +186,6 @@ struct FilePreviewPage: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(.kitWindow)
     .kitPane(.content)
     .kitToolbar(entry.name, title: {
       RichHeader(Text(entry.name), size: .title) {

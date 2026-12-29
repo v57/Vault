@@ -38,6 +38,7 @@ struct ContentView: View {
       DetailView()
         .kitSidebarToggle(columnVisibility: $columnVisibility)
     }
+    .kitPageHue(app.pageHue)
     // While the iPhone's welcome covers the window, it presents the sheets its actions open: from the window they
     // went behind it, and the welcome stopped answering.
     .modifier(SheetHost(isActive: !(showsPhoneWelcome && idiom == .phone)))
@@ -95,6 +96,25 @@ struct ContentView: View {
   }
 }
 
+extension AppModel {
+  /// The open screen's colour, its title's: the light behind it and the sidebar's selection.
+  var pageHue: Hue? {
+    switch selection {
+    case .logins, .hosts: .accent
+    case .cards, .recoveryKey, .sshAgent: .orange
+    case .notes: .yellow
+    case .databases, .location: .indigo
+    case .projects: .brown
+    case .documents(DocumentScope.all): .purple
+    case .documents(let scope): vault.collection(id: scope).map { Hue(colorName: $0.color) }
+    case .folder: .teal
+    case .devices: .green
+    case .hub: .purple
+    case .settings, nil: nil
+    }
+  }
+}
+
 /// The window's sheets. A modifier of its own: read in the window's body, the sheet (and the binding the kit's sheet
 /// takes reads it when made) updated the whole split view each time it changed. `isActive` false leaves them to
 /// another host (the iPhone's welcome while it covers the window).
@@ -143,7 +163,7 @@ struct DetailView: View {
       // Screens push their items (a login's page, a file's preview) on a stack of their own.
       NavigationStack { screen }
     } else {
-      screen
+      screen.kitPageChange(app.selection)
     }
   }
 

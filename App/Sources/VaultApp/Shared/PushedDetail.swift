@@ -27,7 +27,6 @@ struct PushedDetail<Icon: View, Content: View, Trailing: View, Actions: View>: V
         .padding(.bottom, 24)
     }
     .environment(\.pushedDetail, true)
-    .background(.kitWindow)
     .kitPane(.content)
     .kitToolbar(title, title: {
       RichHeader(Text(title), size: .title) { icon } meta: { MetaLine(meta) } accessory: { EmptyView() }
