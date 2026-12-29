@@ -6,8 +6,8 @@ import Testing
 
 /// Every kind of record there is, by the name its record type writes.
 private let everyKind = [
-  "account", "appleTeam", "card", "database", "deviceKey", "folder", "gitSettings", "host", "hub", "knownHost", "login",
-  "note", "noteFile", "passkey", "person", "profile", "project", "projectGroup", "recoveryKey", "remote", "revokedDevice",
+  "account", "appleTeam", "card", "database", "deviceKey", "folder", "gitSettings", "host", "hub", "interfaceSettings", "knownHost",
+  "login", "note", "noteFile", "passkey", "person", "profile", "project", "projectGroup", "recoveryKey", "remote", "revokedDevice",
 ]
 
 private func keysCopy(_ keys: MemoryKeyProvider) -> MemoryKeyProvider {

@@ -128,7 +128,7 @@ stays off. A Release build with no application identifier (ad-hoc signed) refuse
 
 | API | What it is |
 |---|---|
-| `Vault` | The observable model for one account's store (`@MainActor`): `projects`, `projectGroups`, `projectTree`, `projectPresets`, `hosts`, `databases`, `deviceKeys`, `knownHosts`, `logins`, `passkeys`, `cards`, `documents`, `documentCollections`, `holders`, `folders`, `remotes`, `people`, `hubs`, `accounts`, `appleTeams`, `profiles`, `gitSettings`, plus `error`, `revision`, `lastSynced`, `store` and `sync`. |
+| `Vault` | The observable model for one account's store (`@MainActor`): `projects`, `projectGroups`, `projectTree`, `projectPresets`, `hosts`, `databases`, `deviceKeys`, `knownHosts`, `logins`, `passkeys`, `cards`, `documents`, `documentCollections`, `holders`, `folders`, `remotes`, `people`, `hubs`, `accounts`, `appleTeams`, `profiles`, `gitSettings`, `interfaceSettings`, plus `error`, `revision`, `lastSynced`, `store` and `sync`. |
 | `Vault.shared` | The Personal vault. `Vault(store:accountID:)` opens another (tests pass a store of their own). |
 | `startSync()`, `reload(force:)` | Start iCloud sync once from the app's init (Personal only; it carries every account); reload by hand. |
 | `save(_:)`, `delete(_:)`, `perform(_:)` | Write a record, remove one, or run several changes on the store and reload once. |
@@ -211,7 +211,7 @@ way. Records are value types; change one and save it.
 | `VaultFolder`, `VaultRemote` | An encrypted or synced folder (its key wrapped by the vault key, path, mode and storage per device), and a remote it syncs through. |
 | `VaultPerson`, `VaultInvite` | Someone the user shares with, and an invite. |
 | `VaultHubServer`, `VaultHubDevice` | A Hub the user added and which devices connect to it; a device a Hub knows. |
-| `VaultAccount`, `VaultAppleTeam`, `VaultProfile`, `VaultGitSettings`, `VaultProjectPreset` | Accounts and per-account settings. |
+| `VaultAccount`, `VaultAppleTeam`, `VaultProfile`, `VaultGitSettings`, `VaultInterfaceSettings`, `VaultProjectPreset` | Accounts and per-account settings. |
 | `VaultRevokedDevice`, `VaultRecoveryKey`, `VaultRecoveryBlob` | A revoked device; the recovery key's records. |
 
 ```swift

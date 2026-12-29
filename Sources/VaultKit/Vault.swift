@@ -59,6 +59,8 @@ public final class Vault {
   public private(set) var profiles: [VaultProfile] = []
   /// The Git app's shared choices, in Personal; nil until one is made.
   public private(set) var gitSettings: VaultGitSettings?
+  /// How the apps sound and move, in Personal; nil until something is chosen (`VaultUI`'s `VaultInterface` follows it).
+  public private(set) var interfaceSettings: VaultInterfaceSettings?
   /// Which account this is (`VaultAccount.personal` for Personal).
   public let accountID: String
   public var isPersonal: Bool { accountID == VaultAccount.personal.id }
@@ -235,6 +237,8 @@ public final class Vault {
       appleTeams = try store.records(VaultAppleTeam.self).sorted { ($0.name, $0.teamID) < ($1.name, $1.teamID) }
       profiles = try store.records(VaultProfile.self)
       gitSettings = try store.record(VaultGitSettings.self, id: VaultGitSettings.recordID)
+      let interface = try store.record(VaultInterfaceSettings.self, id: VaultInterfaceSettings.recordID)
+      if interface != interfaceSettings { interfaceSettings = interface }
     } catch {
       self.error = error.localizedDescription
     }
