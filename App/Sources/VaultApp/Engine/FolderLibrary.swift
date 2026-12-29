@@ -290,6 +290,7 @@ final class FolderLibrary {
     do {
       _ = try live.session.lock()
       sessions[id] = nil
+      KitSound.play(.lock)
       invalidate()
     } catch {
       live.lastError = error.localizedDescription

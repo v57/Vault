@@ -106,6 +106,7 @@ struct DecryptSheet: View {
   private func decrypt() {
     do {
       let session = try app.folders.decrypt(folderID, for: TimeInterval(lockAfter.rawValue * 60))
+      KitSound.play(.unlock)
       #if os(macOS)
         if showInFinder { KitDesktop.reveal([session.copyURL]) }
         if openTerminal { KitDesktop.openTerminal(at: session.copyURL) }

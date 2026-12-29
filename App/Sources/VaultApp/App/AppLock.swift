@@ -34,7 +34,10 @@ final class AppLock {
     asksOnReturn = false
     isAsking = true
     defer { isAsking = false }
-    if await VaultAppLock.unlockNow(reason: String(localized: "open your vault")) { isLocked = false }
+    if await VaultAppLock.unlockNow(reason: String(localized: "open your vault")) {
+      isLocked = false
+      KitSound.play(.unlock)
+    }
   }
 
   /// Before a secret is shown or copied: asks unless an unlock less than five minutes ago still holds.
