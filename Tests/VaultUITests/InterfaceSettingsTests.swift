@@ -7,9 +7,10 @@ import VaultKit
 
 /// `VaultInterface`: two apps on one device's store hear of each other's choices.
 @MainActor
-struct InterfaceSettingsTests {
+final class InterfaceSettingsTests {
   let directory: URL
   let keys = MemoryKeyProvider()
+  private var suites: [String] = []
 
   init() throws {
     VaultSecrets.useInMemoryStore()
@@ -17,9 +18,14 @@ struct InterfaceSettingsTests {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   }
 
+  deinit { for suite in suites { UserDefaults.standard.removePersistentDomain(forName: suite) } }
+
   private func app(_ device: String = "mac") throws -> VaultInterfaceLink {
     let store = try VaultStore(directory: directory, keys: keys, deviceID: device, notifier: nil, owner: "test")
-    let defaults = try #require(UserDefaults(suiteName: "VaultUITests-\(UUID().uuidString)"))
+    // A path, so the file is not among the user's settings.
+    let suite = directory.appendingPathComponent("defaults-\(suites.count)-\(device)").path
+    suites.append(suite)
+    let defaults = try #require(UserDefaults(suiteName: suite))
     return VaultInterfaceLink(vault: Vault(store: store), interface: KitInterface(defaults: defaults))
   }
 
