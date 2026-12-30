@@ -219,7 +219,6 @@ private struct PhoneStack<Screen: View>: View {
           }
         }
     }
-    .onChange(of: app.selection) { _, _ in app.documentPath = [] }
   }
 }
 

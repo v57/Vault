@@ -59,6 +59,7 @@ struct HubView: View {
         } actions: {
           EmptyView()
         }
+        .popsWithScreen()
       }
     }
   }

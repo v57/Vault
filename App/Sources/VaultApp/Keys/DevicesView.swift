@@ -166,6 +166,7 @@ struct DevicesView: View {
         } actions: {
           Button("Share…", systemImage: "person.badge.plus") { if let folder = app.folders.folders.first { app.sheet = .share(folder.id) } }
         }
+        .popsWithScreen()
       }
     }
   }

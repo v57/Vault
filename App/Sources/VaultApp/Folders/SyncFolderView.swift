@@ -164,6 +164,7 @@ struct SyncFolderView: View {
       } actions: {
         if let url = folder.localURL { Button("Open in Files", systemImage: "folder") { KitDesktop.reveal([url]) } }
       }
+      .popsWithScreen()
     }
   }
 }

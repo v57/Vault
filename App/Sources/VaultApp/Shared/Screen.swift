@@ -24,7 +24,7 @@ struct ListAndInspector<Main: View, Inspector: View>: View {
   var body: some View {
     if idiom == .phone {
       main.kitPane(.content)
-        .pushedPage(isPresented: pushed) { PushedInspector { inspector } }
+        .pushedPage(isPresented: pushed) { PushedInspector { inspector }.popsWithScreen() }
     } else {
       // The width offered, not the width taken: side by side, the split asked for more than the detail column had
       // (420 + 300 in about 560 on an iPad Air in portrait with the sidebar) and ran the inspector off the edge.
@@ -74,6 +74,25 @@ extension View {
       item: Binding<PushedPageToken?>(
         get: { isPresented.wrappedValue ? PushedPageToken() : nil }, set: { isPresented.wrappedValue = $0 != nil })
     ) { _ in page() }
+  }
+}
+
+extension View {
+  /// iPhone: this pushed page pops when a link in it opens another screen. The screen under it changes, but the split
+  /// view keeps what was pushed, so the page stayed on top of the screen it had opened. Not for pages on the stack's
+  /// path (`DocumentRoute`), which empties by itself.
+  func popsWithScreen() -> some View {
+    background { ScreenPop() }
+  }
+}
+
+/// `popsWithScreen`, in a leaf of its own: a page that reads `dismiss` updates again with every push and pop.
+private struct ScreenPop: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    Color.clear.onChange(of: app.pagesLeft) { _, _ in dismiss() }
   }
 }
 

@@ -120,7 +120,7 @@ struct LoginsView: View {
     .onAppear { if idiom == .phone, LaunchOptions.pushes { pushed = app.selectedLogin } }
     .navigationDestination(item: $pushed) { id in
       if let login = app.vault.logins.first(where: { $0.id == id }) {
-        LoginPage(login: login)
+        LoginPage(login: login).popsWithScreen()
       } else {
         // Deleted, here or on another device: back to the list.
         Color.clear.onAppear { pushed = nil }

@@ -90,7 +90,7 @@ struct HostsView: View {
     .phoneBottomBar(prompt: "Name, address, user", search: $search) { EmptyView() }
     .onAppear { if idiom == .phone, LaunchOptions.pushes { pushed = app.selectedHost } }
     .navigationDestination(item: $pushed) { id in
-      if let host = all.first(where: { $0.id == id }) { HostPage(host: host) }
+      if let host = all.first(where: { $0.id == id }) { HostPage(host: host).popsWithScreen() }
     }
     .onAppear { selection = app.selectedHost.map { [$0] } ?? [] }
     .onChange(of: selection) { _, ids in if let id = ids.first { app.selectedHost = id } }
@@ -231,7 +231,7 @@ struct HostInspector: View {
         ForEach(logins) { login in
           LinkRow(title: login.displayName, subtitle: String(localized: "Login"), systemImage: "key.horizontal") {
             app.selectedLogin = login.id
-            app.selection = .logins
+            app.show(.logins)
           }
         }
       }
