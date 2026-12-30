@@ -142,7 +142,10 @@ struct DocumentPageScreen: View {
       .task(id: page ?? pages.first?.id) { await read(current) }
     } else {
       EmptyState(systemImage: "doc", title: "Document Deleted", message: "It was deleted here or on another device.") {
-        Button("Back to Documents") { app.openDocument = nil }
+        Button("Back to Documents") {
+          app.openDocument = nil
+          app.documentPath = []
+        }
       }
     }
   }
