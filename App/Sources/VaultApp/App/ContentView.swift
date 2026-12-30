@@ -212,6 +212,9 @@ enum PageRoute: Hashable {
   /// A login, and a host it links over it.
   case login(String)
   case host(String)
+  /// A folder in a synced folder (its path there), and a file in one.
+  case folder(String, path: String)
+  case file(String, FileEntry)
 }
 
 /// iPhone: a screen's own stack, its path the pages of `PageRoute`. A view of its own, so a push doesn't update the screen.
@@ -231,6 +234,10 @@ private struct PhoneStack<Screen: View>: View {
             if let login = app.vault.logins.first(where: { $0.id == id }) { LoginPage(login: login) } else { deleted(route) }
           case .host(let id):
             if let host = app.vault.host(id: id) { HostPage(host: host) } else { deleted(route) }
+          case .folder(let id, let path):
+            if let folder = app.folders.folder(id) { PhoneFolderView(folder: folder, path: path) } else { deleted(route) }
+          case .file(let id, let entry):
+            if let folder = app.folders.folder(id) { FilePreviewPage(folder: folder, entry: entry) } else { deleted(route) }
           }
         }
     }

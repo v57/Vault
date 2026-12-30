@@ -49,13 +49,8 @@ struct PhoneFolderView: View {
           systemImage: "lock.rectangle.stack", hue: .teal
         ) {
           ForEach(entries) { entry in
-            NavigationLink {
-              if entry.isDirectory {
-                PhoneFolderView(folder: folder, path: entry.path)
-              } else {
-                FilePreviewPage(folder: folder, entry: entry)
-              }
-            } label: {
+            // A value on the stack's path: with the page in the link, a folder in a folder hung the app (`pushedPage`).
+            NavigationLink(value: entry.isDirectory ? PageRoute.folder(folder.id, path: entry.path) : .file(folder.id, entry)) {
               PhoneFileRow(folder: folder, entry: entry, session: session)
             }
             .buttonStyle(.plain)
