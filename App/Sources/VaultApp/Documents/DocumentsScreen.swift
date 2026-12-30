@@ -185,36 +185,50 @@ private struct DocumentLibrary: View {
 
   private var filterBar: some View {
     // Beside the inspector on a small tablet the order's name has no room: the column would run on under it.
+    // In portrait beside the sidebar the people and Cards/List have none either (a menu and one button): the whole
+    // screen ran off its right edge.
     ViewThatFits(in: .horizontal) {
       filters(namesOrder: true)
       filters(namesOrder: false)
+      filters(namesOrder: false, isNarrow: true)
     }
   }
 
-  private func filters(namesOrder: Bool) -> some View {
+  private func filters(namesOrder: Bool, isNarrow: Bool = false) -> some View {
     HStack(spacing: 8) {
       KitSegmented(selection: $filter)
       if !vault.holders.isEmpty, idiom != .phone {
-        HStack(spacing: 2) {
-          holderToggle(nil, String(localized: "Everyone"))
-          ForEach(vault.holders) { person in holderToggle(person.id, person.name.split(separator: " ").first.map(String.init) ?? person.name) }
+        if isNarrow {
+          KitPicker(selection: $holder, options: [(String(localized: "Everyone"), nil)] + vault.holders.map { (firstName($0.name), $0.id) })
+        } else {
+          HStack(spacing: 2) {
+            holderToggle(nil, String(localized: "Everyone"))
+            ForEach(vault.holders) { person in holderToggle(person.id, firstName(person.name)) }
+          }
+          .padding(3)
+          .kitSurface(.field)
         }
-        .padding(3)
-        .kitSurface(.field)
       }
       Spacer(minLength: 0)
       if idiom != .phone {
         if namesOrder { Text(showsList ? "By date" : "By collection").kitFont(.caption).lineLimit(1).fixedSize() }
-        KitSegmented(selection: $showsList, segments: [
-          KitSegment("Cards", value: false, systemImage: "square.grid.2x2"),
-          KitSegment("List", value: true, systemImage: "list.bullet"),
-        ])
-        .labelStyle(.iconOnly)
+        if isNarrow {
+          Button(showsList ? "Cards" : "List", systemImage: showsList ? "square.grid.2x2" : "list.bullet") { showsList.toggle() }
+            .buttonStyle(.kitIcon)
+        } else {
+          KitSegmented(selection: $showsList, segments: [
+            KitSegment("Cards", value: false, systemImage: "square.grid.2x2"),
+            KitSegment("List", value: true, systemImage: "list.bullet"),
+          ])
+          .labelStyle(.iconOnly)
+        }
       }
     }
     .padding(.horizontal, KitMetrics.gutter + 4)
     .padding(.vertical, 6)
   }
+
+  private func firstName(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? name }
 
   private func holderToggle(_ id: String?, _ name: String) -> some View {
     Toggle(isOn: Binding(get: { holder == id }, set: { if $0 { holder = id } })) {
