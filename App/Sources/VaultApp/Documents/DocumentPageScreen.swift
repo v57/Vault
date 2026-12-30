@@ -36,12 +36,6 @@ enum DocumentPages {
   }
 }
 
-/// A document's pages on iPhone's stack: values on its path, so the details push over the pages safely (`pushedPage`).
-enum DocumentRoute: Hashable {
-  case pages(String)
-  case details(String)
-}
-
 /// iPhone: a document's inspector over its pages.
 struct DocumentDetailsPage: View {
   let documentID: String
@@ -52,7 +46,7 @@ struct DocumentDetailsPage: View {
       PushedInspector { DocumentInspector(document: document, isOpen: true) }
     } else {
       // Deleted, here or on another device: back to the pages, which say so.
-      Color.clear.onAppear { app.documentPath.removeAll { $0 == .details(documentID) } }
+      Color.clear.onAppear { app.pagePath.removeAll { $0 == .details(documentID) } }
     }
   }
 }
@@ -134,7 +128,7 @@ struct DocumentPageScreen: View {
           Button("Share a Copy…", systemImage: "square.and.arrow.up") { app.sheet = .shareCopy(document.id) }
           Button("Edit", systemImage: "pencil") { app.sheet = .editDocument(document.id) }
           // iPhone: the inspector (fields, Reminder, Duplicate, Delete) pushed over the pages.
-          if idiom == .phone { Button("Details", systemImage: "info.circle") { app.documentPath.append(.details(document.id)) } }
+          if idiom == .phone { Button("Details", systemImage: "info.circle") { app.pagePath.append(.details(document.id)) } }
         }
         if idiom != .phone { ToolbarSearch(text: $search, prompt: "Find on pages") }
       }
@@ -144,7 +138,7 @@ struct DocumentPageScreen: View {
       EmptyState(systemImage: "doc", title: "Document Deleted", message: "It was deleted here or on another device.") {
         Button("Back to Documents") {
           app.openDocument = nil
-          app.documentPath = []
+          app.pagePath = []
         }
       }
     }

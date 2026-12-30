@@ -68,7 +68,7 @@ extension View {
   /// the page only when it pushes.
   ///
   /// Only on a stack's root screen: a page that was itself pushed is made anew on each such pass, and its own
-  /// destination with it, in either form. A second level goes on the stack's path (`DocumentRoute`).
+  /// destination with it, in either form. A second level goes on the stack's path (`PageRoute`).
   func pushedPage<Page: View>(isPresented: Binding<Bool>, @ViewBuilder page: @escaping () -> Page) -> some View {
     navigationDestination(
       item: Binding<PushedPageToken?>(
@@ -80,7 +80,7 @@ extension View {
 extension View {
   /// iPhone: this pushed page pops when a link in it opens another screen. The screen under it changes, but the split
   /// view keeps what was pushed, so the page stayed on top of the screen it had opened. Not for pages on the stack's
-  /// path (`DocumentRoute`), which empties by itself.
+  /// path (`PageRoute`), which empties by itself.
   func popsWithScreen() -> some View {
     background { ScreenPop() }
   }

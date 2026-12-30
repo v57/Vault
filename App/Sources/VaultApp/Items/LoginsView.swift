@@ -24,8 +24,6 @@ struct LoginsView: View {
   @State private var search = ""
   /// The list's own selection: a login in Favorites is "fav:<id>", so its two rows are two values.
   @State private var listSelection: String?
-  /// The login pushed on iPhone.
-  @State private var pushed: String?
   @Environment(\.kitIdiom) private var idiom
 
   private var logins: [VaultLogin] {
@@ -56,7 +54,7 @@ struct LoginsView: View {
         set: { value in
           listSelection = value
           app.selectedLogin = value.map { $0.hasPrefix("fav:") ? String($0.dropFirst(4)) : $0 }
-          if idiom == .phone { pushed = app.selectedLogin }
+          if idiom == .phone { push(app.selectedLogin) }
         }
       )) {
         let favorites = logins.filter(\.favorite)
@@ -117,16 +115,11 @@ struct LoginsView: View {
     .phoneBottomBar(prompt: "Name, website, username", search: $search) {
       Button("Generate", systemImage: "wand.and.stars") { app.sheet = .newItem(.login) }
     }
-    .onAppear { if idiom == .phone, LaunchOptions.pushes { pushed = app.selectedLogin } }
-    .navigationDestination(item: $pushed) { id in
-      if let login = app.vault.logins.first(where: { $0.id == id }) {
-        LoginPage(login: login).popsWithScreen()
-      } else {
-        // Deleted, here or on another device: back to the list.
-        Color.clear.onAppear { pushed = nil }
-      }
-    }
+    .onAppear { if idiom == .phone, LaunchOptions.pushes { push(app.selectedLogin) } }
   }
+
+  /// iPhone: on the stack's path, for the host a login links is pushed over it.
+  private func push(_ id: String?) { app.pagePath = id.map { [.login($0)] } ?? [] }
 
   private func sharedCount(_ logins: [VaultLogin]) -> Int {
     logins.filter { app.sharing.sharedWith($0.id) != nil }.count
@@ -252,13 +245,12 @@ struct LoginInspector: View {
     if !links.isEmpty {
       KitSection("Linked", meta: [links.count.itemsLabel, String(localized: "every v57 app sees the link")], systemImage: "link", hue: .teal) {
         ForEach(links) { link in
-          if pushed, link.destination == .hosts, let host = app.vault.host(id: link.id) {
-            NavigationLink { HostPage(host: host) } label: {
-              LinkRow(title: link.title, subtitle: link.subtitle, systemImage: link.systemImage) {}.allowsHitTesting(false)
+          LinkRow(title: link.title, subtitle: link.subtitle, systemImage: link.systemImage) {
+            if pushed, link.destination == .hosts, app.vault.host(id: link.id) != nil {
+              app.pagePath.append(.host(link.id))
+            } else {
+              app.selection = link.destination
             }
-            .buttonStyle(.plain)
-          } else {
-            LinkRow(title: link.title, subtitle: link.subtitle, systemImage: link.systemImage) { app.selection = link.destination }
           }
         }
       }

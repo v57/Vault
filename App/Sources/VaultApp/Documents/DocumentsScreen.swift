@@ -455,7 +455,7 @@ struct DocumentCard: View {
       Text(line)
     } action: {
       app.selectedDocument = document.id
-      if idiom == .phone { app.documentPath = [.pages(document.id)] }
+      if idiom == .phone { app.pagePath = [.pages(document.id)] }
     } open: {
       open()
     }
@@ -468,7 +468,7 @@ struct DocumentCard: View {
 
   private func open() {
     app.selectedDocument = document.id
-    if idiom == .phone { app.documentPath = [.pages(document.id)] } else { app.openDocument = document.id }
+    if idiom == .phone { app.pagePath = [.pages(document.id)] } else { app.openDocument = document.id }
   }
 
   /// "Aiko · until 2032", "Haus&Hof · both".

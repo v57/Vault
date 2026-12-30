@@ -129,8 +129,8 @@ final class AppModel {
   /// The document the library has selected, and the one opened large in its place (board 02).
   var selectedDocument: String?
   var openDocument: String?
-  /// iPhone: the document pushed over the library, and its details over that.
-  var documentPath: [DocumentRoute] = []
+  /// iPhone: the document pushed over the library and its details over that, or a login and the host it links.
+  var pagePath: [PageRoute] = []
   /// iPhone: counts the times the pages pushed over a screen were left; each one pops itself then (`popsWithScreen`).
   private(set) var pagesLeft = 0
   /// Pages on their way into Add Document: scanned, imported, dropped or opened in Vault.
@@ -416,7 +416,7 @@ final class AppModel {
 
   /// iPhone: back to the screen itself. Its pages hid the screen a link in them had opened.
   private func leavePages() {
-    documentPath = []
+    pagePath = []
     pagesLeft += 1
   }
 

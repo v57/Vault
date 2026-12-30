@@ -203,22 +203,42 @@ struct DetailView: View {
   }
 }
 
-/// iPhone: a screen's own stack, its path the document pages. A view of its own, so a push doesn't update the screen.
+/// The pages that can have another one pushed over them on iPhone: values on the stack's path, the only safe way to
+/// push a second level (`pushedPage`).
+enum PageRoute: Hashable {
+  /// A document's pages, and its details over them.
+  case pages(String)
+  case details(String)
+  /// A login, and a host it links over it.
+  case login(String)
+  case host(String)
+}
+
+/// iPhone: a screen's own stack, its path the pages of `PageRoute`. A view of its own, so a push doesn't update the screen.
 private struct PhoneStack<Screen: View>: View {
   @ViewBuilder var screen: Screen
   @Environment(AppModel.self) private var app
 
   var body: some View {
     @Bindable var app = app
-    NavigationStack(path: $app.documentPath) {
+    NavigationStack(path: $app.pagePath) {
       screen
-        .navigationDestination(for: DocumentRoute.self) { route in
+        .navigationDestination(for: PageRoute.self) { route in
           switch route {
           case .pages(let id): DocumentPageScreen(documentID: id)
           case .details(let id): DocumentDetailsPage(documentID: id)
+          case .login(let id):
+            if let login = app.vault.logins.first(where: { $0.id == id }) { LoginPage(login: login) } else { deleted(route) }
+          case .host(let id):
+            if let host = app.vault.host(id: id) { HostPage(host: host) } else { deleted(route) }
           }
         }
     }
+  }
+
+  /// Deleted, here or on another device: back to the page under it.
+  private func deleted(_ route: PageRoute) -> some View {
+    Color.clear.onAppear { app.pagePath.removeAll { $0 == route } }
   }
 }
 
