@@ -122,7 +122,7 @@ public final class CloudSync: CKSyncEngineDelegate, @unchecked Sendable {
   private func followSwitch() {
     let isRunning = lock.withLock { wasStarted }
     if VaultICloud.isOff {
-      if isRunning { stop() }
+      if isRunning { stop() } else { Self.log.notice("iCloud is off on this device: not syncing") }
     } else if !isRunning {
       begin()
     }
@@ -215,7 +215,12 @@ public final class CloudSync: CKSyncEngineDelegate, @unchecked Sendable {
 
   private func startIfSignedIn() {
     // Still on the old file: `syncNow` tries again. An engine started now would lose what it fetched.
-    guard !store.isWaitingToMigrate, !VaultICloud.isOff else { return }
+    guard !store.isWaitingToMigrate else {
+      Self.log.notice(
+        "Not syncing: the store still reads its old file (\(self.store.formatStatus.error ?? "no vault key on this device", privacy: .public))")
+      return
+    }
+    guard !VaultICloud.isOff else { return }
     let container = CKContainer(identifier: VaultConfiguration.cloudContainer)
     Task {
       do {
