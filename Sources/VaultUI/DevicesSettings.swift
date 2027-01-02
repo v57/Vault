@@ -78,6 +78,8 @@ public struct VaultDevicesPane: View {
 public struct VaultDevicesSettings<Control: View>: View {
   @State private var vaults: Vaults
   @State private var renaming: VaultDeviceKey?
+  /// This device, while it isn't in the vault.
+  @State private var renamingUnlisted = false
   @State private var removing: VaultDeviceKey?
   @State private var lost: VaultDeviceKey?
   @State private var trusting: VaultRevokedDevice?
@@ -130,6 +132,7 @@ public struct VaultDevicesSettings<Control: View>: View {
   public var body: some View {
     FormCard("Your devices", footer: "\(footer)") {
       ForEach(devices) { row($0) }
+      if devices.isEmpty { unlisted }
     }
     .note(hasOthers ? controlTitle : nil)
     if !vault.revokedDevices.isEmpty {
@@ -152,6 +155,7 @@ public struct VaultDevicesSettings<Control: View>: View {
         opened = vaults.allAccounts.compactMap { vaults.vault(for: $0) }
       }
       .kitSheet(item: $renaming) { VaultDeviceNameSheet(vault: vault, device: $0) }
+      .kitSheet(isPresented: $renamingUnlisted) { VaultDeviceNameSheet(vault: vault) }
       .kitSheet(item: $lost) { VaultLostDeviceSheet(device: $0, vaults: vaults) }
       .kitConfirmation(
         "Trust \(trusting?.name ?? String(localized: "this device")) again?",
@@ -169,6 +173,13 @@ public struct VaultDevicesSettings<Control: View>: View {
         // The confirmation clears `removing` before it runs this.
         if let removing { vaults.removeDevice(removing.id) }
       }
+  }
+
+  /// This device before it is in the vault (it has no key yet, or the vault didn't open): the card is never empty.
+  private var unlisted: some View {
+    FormRow(VaultDevice.name, help: String(localized: "This \(KitDevice.name)"), systemImage: KitDevice.systemImage, hue: .blue) {
+      Button("Rename…") { renamingUnlisted = true }.buttonStyle(.kit)
+    }
   }
 
   private func row(_ device: VaultDeviceKey) -> some View {
