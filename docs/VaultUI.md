@@ -61,11 +61,19 @@ import VaultUI
 
 struct SettingsWindow: View {
   @State private var pane = "Accounts"
+  private let kept = [
+    VaultICloudItem("Servers", "Addresses and sign-ins", systemImage: "server.rack", said: String(localized: "servers"))
+  ]
 
   var body: some View {
     KitSettings(selection: $pane) {
-      SettingsPane("Accounts", systemImage: "person.2", hue: .indigo, section: "v57") { VaultAccountsSettings() }
-      SettingsPane("Privacy", systemImage: "hand.raised", hue: .blue) { VaultICloudCard() }
+      SettingsPane("Privacy", systemImage: "lock", hue: .green) {
+        KitPrivacyParties("Example") { VaultICloudParty(keeps: kept) }
+      }
+      .finds(VaultICloudParty.finds)
+      VaultAccountsPane()
+      VaultDevicesPane()
+      VaultICloudPane("Example", keeps: kept)
     }
     .componentKit()
   }
@@ -107,7 +115,8 @@ struct HostList: View {
 | `\.vault`, `\.vaultAccountWindow` (environment) | The window's vault and its account switch (`VaultAccountWindow`); nil outside a scope. |
 | `VaultAccountPicker(meta:style:)` | The account picker (ComponentKit's `KitAccountPicker`), first in the sidebar. |
 | `VaultAccountSheet(account:done:)` | New Account (`account: nil`), or editing one: name, colour, Apple developer teams. Present with `.kitSheet`. |
-| `VaultAccountsSettings(vaults:)`, `VaultAccountsSheet()` | Settings ▸ Accounts; the same over a window for an app with no Settings window. |
+| `VaultAccountsPane(vaults:section:id:)` | Settings ▸ Accounts as a pane of `KitSettings`, with what its search finds. |
+| `VaultAccountsSettings(vaults:showsDevice:)`, `VaultAccountsSheet()` | What the pane shows, for a pane of the app's own (with this device's name first); the same over a window for an app with no Settings window. |
 | `VaultProfileRequest`, `.vaultProfileRequests(_:)` | `profile(for:vaults:reason:gitHub:)` returns the account's name and email, asking with the Your Name sheet only when they're missing. Call it right before the action that needs them, never at launch. `answer(for:vaults:reason:gitHub:option:)` also asks a yes/no option (`VaultProfileOption`, `VaultProfileAnswer`). |
 | `VaultProfileSheet(account:vaults:gitHub:reason:done:)` | The Your Name sheet itself, for editing a profile. |
 
@@ -125,10 +134,11 @@ struct HostList: View {
 | API | What it is |
 |---|---|
 | `VaultHostKeyRequest.shared`, `.vaultHostKeyRequests(_:)` | Before trusting a server's SSH key on first contact: `approve(_:keyType:for:in:)` for a `VaultHost`, `approve(_:keyType:host:port:in:)` for an address, `ask(name:address:port:fingerprint:keyType:)` for anything else. Returns whether the user trusted it, and pins the key on a yes. A key already trusted passes without asking; a different pinned key is refused without asking (the user clears it in Vault). With no window showing the requests the answer is no, so put the modifier inside `componentKit()` on every window that can start a connection. |
+| `VaultDevicesPane(vaults:section:id:)` | Settings ▸ Devices as a pane of `KitSettings`: this device's name, the others, and on the Mac who may sign in to it over SSH. |
 | `VaultDevicesSettings(vaults:)`, `VaultDevicesSettings(vaults:note:control:)` | The user's devices, this one first, with an optional control per row. |
 | `VaultDeviceNameSheet(vault:device:)` | Renames this device (no `device`) or another one. |
 | `VaultLostDeviceSheet(device:vaults:actions:)`, `VaultLostDeviceActions`, `VaultLostDeviceFlow` | Lost Device: each step runs at its own click. The app adds steps VaultUI can't reach (its Hubs, its SSH servers) as actions. |
-| `VaultRemoteSettings(vaults:keys:)` | Settings ▸ Remote on the Mac: which of the user's devices may sign in to this Mac over SSH (`~/.ssh/authorized_keys`). Elsewhere `VaultRemoteSettings(vaults:)` lists the devices. |
+| `VaultRemoteSettings(vaults:keys:)` | What that pane shows on the Mac: which of the user's devices may sign in to this Mac over SSH (`~/.ssh/authorized_keys`). Elsewhere `VaultRemoteSettings(vaults:)` lists the devices. |
 
 ```swift
 import SSHKit
@@ -145,7 +155,9 @@ import SSHKit
 
 | API | What it is |
 |---|---|
-| `VaultICloudCard()` | Settings ▸ Privacy's Use iCloud switch, shared by every v57 app on the device (`VaultICloud`). |
+| `VaultICloudPane(_:keeps:section:id:)` | Settings ▸ iCloud as a pane of `KitSettings`: the one switch for every v57 app on the device (`VaultICloud`), what this app keeps there (`VaultICloudItem`s) and, folded, what the others do. |
+| `VaultICloudParty(keeps:never:pane:)` | Apple, among who the app talks to in its Privacy pane (`KitPrivacyParties`), from the same items. |
+| `VaultICloudCard()` | The switch alone, for an app without the iCloud pane yet. |
 | `VaultFolderAccess.request(_:name:among:message:grants:)` | A folder ready to open: as it is without the sandbox, else with a remembered grant, else after the open panel (which starts on the folder around the app's projects). Nil when cancelled. |
 | `VaultImportSheet(_:vault:app:alternative:decide:onAdd:)` | What a drop found that the vault doesn't have yet (projects, database files), offered before saving. It adds the projects with one `addProjects` call. |
 | `VaultOtherPlacesMenu(root:)` | "On Other Devices": a project folder's places on the user's other devices that a Hub reaches, each with an SSH command. |

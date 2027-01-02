@@ -194,7 +194,7 @@ organization's account Personal's name when it has none, never its email: a clie
 address. `suggestedProfile(for:gitHub:)` prefills the Your Name sheet from Personal's, git's global configuration
 (`GitGlobalIdentity`, read from the files, no git process), the GitHub sign-in the caller passes, and the Mac user's
 full name. VaultUI's `VaultProfileSheet` (Your Name) asks for them, shown by the first app that needs them, and Settings
-▸ Accounts (`VaultAccountsSettings`) has a Your Name row per account. Apps hand the profile to the tools they run,
+▸ Accounts (`VaultAccountsPane`) has a Your Name row per account. Apps hand the profile to the tools they run,
 never to the user's files: the terminal and agents keep their own setup. An app that can also write them somewhere
 asks first: `VaultProfileOption` adds a switch (off) to the sheet, or a confirmation when the profile is already saved
 (`VaultProfileRequest.answer(for:option:)`; Git's "Use in Terminal too").
@@ -424,7 +424,7 @@ open panel, which starts on the folder around the app's projects so one pick ope
 
 ## Turning iCloud off
 
-Settings ▸ Privacy in every app that syncs has one switch (`VaultICloudCard`, in VaultUI), for every v57 app on the
+Settings ▸ iCloud in every app that syncs has one switch (`VaultICloudPane`, in VaultUI), for every v57 app on the
 device: they share one store, so an app still syncing would send what the others wrote. `VaultICloud` keeps it as a file
 beside the store, never in a record, so each device decides for itself. A run with secrets in memory has its own.
 

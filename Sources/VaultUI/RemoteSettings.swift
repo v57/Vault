@@ -4,26 +4,22 @@
   import SwiftUI
   import VaultKit
 
-  /// Settings ▸ Remote, the same in every Mac app: whether the user's other devices can reach this Mac over SSH (it
+  /// What `VaultDevicesPane` shows on the Mac, the same in every app: whether the user's other devices can reach this Mac over SSH (it
   /// publishes itself as a host, so the v57 apps on the user's other devices find its projects and work on them here),
   /// the user's devices (`VaultDevicesSettings`: always listed, to rename or remove, each with a switch for whether it
   /// can sign in while this Mac lets them in), and the other keys in `~/.ssh/authorized_keys` (added by hand or by
   /// another tool), with Add Key… for a pasted one and Remove… for each. Until Remote Login is on, letting devices in
-  /// is locked and the pane says what it would bring; once it's on, it offers to turn password login off. Put it in a
-  /// `SettingsPane`.
+  /// is locked and a folded card says what it would bring; once it's on, it offers to turn password login off.
   ///
   /// ```swift
-  /// SettingsPane("Remote", systemImage: "network", hue: .teal, section: "v57") { VaultRemoteSettings() }
+  /// SettingsPane("Devices", systemImage: "laptopcomputer", hue: .teal, section: "v57") { VaultRemoteSettings() }
   /// ```
   public struct VaultRemoteSettings: View {
     @State private var vaults: Vaults
     private let keys: VaultAuthorizedKeys
     @State private var entries: [VaultAuthorizedKeys.Entry] = []
     @State private var allowed: Set<String> = []
-    /// Whether sshd answers here; nil until the first check. Checked every two seconds while the pane shows, so
-    /// turning it on in System Settings shows up here.
-    @State private var remoteLoginIsOn: Bool?
-    @State private var passwordLoginIsOn = true
+    private let login = ThisMacLogin.shared
     @State private var changingPasswordLogin = false
     @State private var failure: String?
     @State private var addingKey = false
@@ -46,19 +42,15 @@
 
     public var body: some View {
       let host = vault.thisDeviceHost
-      let loginIsOn = remoteLoginIsOn ?? false
+      let loginIsOn = login.isOn ?? false
       FormCard(
         "This Mac",
-        footer: loginIsOn
-          ? """
-            Your other devices find this Mac’s projects and work on them here over SSH, without a Hub. \
-            Each device signs in with its own key, once you allow it below.
-            """ : nil
+        footer: loginIsOn ? "Your other devices work on this Mac’s projects over SSH, without a Hub." : nil
       ) {
-        if remoteLoginIsOn == false {
+        if login.isOn == false {
           FormRow(
-            "Remote Login Is Off",
-            help: "Turn it on in System Settings ▸ General ▸ Sharing; this page notices when it’s on.",
+            "Remote Login is off",
+            help: "Turn it on in System Settings › General › Sharing. This page notices.",
             systemImage: "lock", hue: .orange
           ) {
             Button("Open Sharing…") {
@@ -68,13 +60,13 @@
           }
         }
         FormRow(
-          "Let Your Devices In",
+          "Let your devices in",
           help: !loginIsOn && host == nil
             ? String(localized: "Needs Remote Login") : host.map { "\($0.user)@\($0.hostname)" } ?? String(localized: "Off"),
-          systemImage: "network", hue: .teal
+          systemImage: "laptopcomputer", hue: .teal
         ) {
           Toggle(
-            "Let Your Devices In",
+            "Let your devices in",
             isOn: Binding(
               get: { vault.sharesThisMac },
               set: { isOn in
@@ -87,13 +79,9 @@
           .disabled(!loginIsOn && host == nil)
         }
       }
-      if remoteLoginIsOn == false {
-        FormCard(
-          "With Remote Login On",
-          footer: """
-            From the v57 apps on your other devices. Each device signs in with its own key, and only once you \
-            allow it here. Nothing else changes.
-            """
+      if login.isOn == false {
+        FormFold(
+          "What your devices can do then", help: "Each one only once you allow it here", systemImage: "info.circle"
         ) {
           // What the v57 apps on the user's other devices (Mac, iPhone, iPad, Windows, Linux) do with this Mac.
           FormRow(
@@ -109,12 +97,10 @@
         }
       }
       let letsDevicesIn = loginIsOn && host != nil
-      VaultDevicesSettings(
-        vaults: vaults, note: letsDevicesIn ? String(localized: "Turn on each device that may sign in to this Mac.") : nil
-      ) { device in
+      VaultDevicesSettings(vaults: vaults, controlTitle: letsDevicesIn ? "Can sign in" : nil) { device in
         if letsDevicesIn, device.id != vault.deviceID {
           Toggle(
-            "Can Sign In",
+            "Can sign in",
             isOn: Binding(
               get: { allowed.contains(device.id) },
               set: { isOn in
@@ -128,13 +114,12 @@
       if letsDevicesIn, !vault.appKeys.isEmpty {
         // Get and Player hold no device key: each signs in with its own, allowed here (security audit M4).
         FormCard(
-          "Apps on Your Devices",
-          footer: "Apps that don’t hold your device’s key sign in with their own, only to run a command or read files: no terminal, no tunnels."
+          "Apps on your devices", footer: "Only to run a command or read files: no terminal, no tunnels."
         ) {
           ForEach(vault.appKeys) { key in
             FormRow("\(key.deviceName)", help: Self.fingerprint(key.publicKey).map { "\($0)" }, systemImage: "app.badge", hue: .gray) {
               Toggle(
-                "Can Sign In",
+                "Can sign in",
                 isOn: Binding(
                   get: { allowed.contains(key.id) },
                   set: { isOn in
@@ -146,28 +131,21 @@
             }
           }
         }
+        .note("Can sign in")
       }
       if loginIsOn {
-        FormCard(
-          "Security",
-          footer: passwordLoginIsOn
-            ? """
-              Your devices have their own keys, so they keep working with this off. Leave it on only if you sign in to \
-              this Mac with its password from another computer. macOS asks for your password to change this.
-              """
-            : "Only your devices and the keys below can sign in. macOS asks for your password to change this."
-        ) {
+        FormCard("Security", footer: "macOS asks for your password to change it.") {
           FormRow(
-            "Sign In with a Password",
-            help: passwordLoginIsOn
+            "Sign in with a password",
+            help: login.takesPasswords
               ? "Anyone who knows your Mac’s password can sign in from the network"
               : "Off, the safest choice",
-            systemImage: passwordLoginIsOn ? "exclamationmark.shield" : "checkmark.shield",
-            hue: passwordLoginIsOn ? .orange : .green
+            systemImage: login.takesPasswords ? "exclamationmark.shield" : "checkmark.shield",
+            hue: login.takesPasswords ? .orange : .green
           ) {
             Toggle(
-              "Sign In with a Password",
-              isOn: Binding(get: { passwordLoginIsOn }, set: { setPasswordLogin($0) })
+              "Sign in with a password",
+              isOn: Binding(get: { login.takesPasswords }, set: { setPasswordLogin($0) })
             )
             .toggleStyle(.kitSwitch).labelsHidden()
             .disabled(changingPasswordLogin)
@@ -175,16 +153,15 @@
         }
       }
       FormCard(
-        "Other Keys",
-        footer: "Other keys in ~/.ssh/authorized_keys, added by hand or by another app. Each can sign in to this Mac as you."
+        "Other keys", footer: "From ~/.ssh/authorized_keys. Each can sign in as you."
       ) {
         ForEach(otherKeys) { entry in
-          let name: LocalizedStringKey = if let comment = entry.comment { "\(comment)" } else { "Unnamed Key" }
+          let name: LocalizedStringKey = if let comment = entry.comment { "\(comment)" } else { "Unnamed key" }
           FormRow(name, help: Self.fingerprint(entry.line).map { "\($0)" }, systemImage: "key", hue: .gray) {
             Button("Remove…", role: .destructive) { removing = entry }.buttonStyle(.kit)
           }
         }
-        FormRow("Add Key", help: "A public key line, e.g. from ~/.ssh/id_ed25519.pub", systemImage: "plus", hue: .gray) {
+        FormRow("Another computer", help: "A public key line, e.g. from its ~/.ssh/id_ed25519.pub", systemImage: "plus", hue: .gray) {
           Button("Add Key…") { addingKey = true }.buttonStyle(.kit)
         }
       }
@@ -222,15 +199,11 @@
         }
     }
 
-    /// Whether Remote Login is on and passwords get in. Remote Login turning on publishes this Mac again, now with
-    /// the host key sshd made for it.
+    /// Remote Login turning on publishes this Mac again, now with the host key sshd made for it.
     private func check() async {
-      let isOn = await Task.detached { VaultThisMac.remoteLoginIsOn() }.value
-      let wasOn = remoteLoginIsOn
-      withKitAnimation { remoteLoginIsOn = isOn }
-      if isOn, wasOn == false { vault.refreshThisMac() }
-      let passwords = VaultThisMac.passwordLoginIsOn()
-      if passwords != passwordLoginIsOn { withKitAnimation { passwordLoginIsOn = passwords } }
+      let wasOn = login.isOn
+      await login.check()
+      if login.isOn == true, wasOn == false { vault.refreshThisMac() }
     }
 
     private func setPasswordLogin(_ isOn: Bool) {
@@ -264,6 +237,41 @@
       else { return nil }
       let digest = Data(SHA256.hash(data: blob)).base64EncodedString().replacingOccurrences(of: "=", with: "")
       return "SHA256:\(digest.prefix(4))…\(digest.suffix(4))"
+    }
+  }
+
+  extension VaultRemoteSettings {
+    /// What the search finds here besides the devices. Password login only while it is there to be turned off.
+    @MainActor static var finds: [KitFind] {
+      [
+        KitFind(
+          "Let your devices in", words: "remote login ssh sharing pairing who access", group: "This Mac",
+          systemImage: "laptopcomputer", hue: .teal),
+        KitFind(
+          "Another computer", words: "add public key authorized_keys", group: "Other keys", systemImage: "plus", hue: .gray),
+      ]
+        + (ThisMacLogin.shared.isOn == true
+          ? [
+            KitFind(
+              "Sign in with a password", words: "ssh login security who", group: "Security",
+              systemImage: "checkmark.shield", hue: .green)
+          ] : [])
+    }
+  }
+
+  /// Whether Remote Login is on here (sshd answers) and takes passwords. Asked every two seconds while the pane shows, so
+  /// turning it on in System Settings shows up; `isOn` is nil until the first answer.
+  @MainActor @Observable
+  final class ThisMacLogin {
+    static let shared = ThisMacLogin()
+    private(set) var isOn: Bool?
+    private(set) var takesPasswords = true
+
+    func check() async {
+      let isOn = await Task.detached { VaultThisMac.remoteLoginIsOn() }.value
+      if isOn != self.isOn { withKitAnimation { self.isOn = isOn } }
+      let passwords = VaultThisMac.passwordLoginIsOn()
+      if passwords != takesPasswords { withKitAnimation { takesPasswords = passwords } }
     }
   }
 
@@ -317,7 +325,7 @@
   import SwiftUI
   import VaultKit
 
-  /// Settings ▸ Remote off the Mac: the user's devices, to rename or remove. Letting them in over SSH (Remote Login,
+  /// What `VaultDevicesPane` shows off the Mac: the user's devices, to rename or remove. Letting them in over SSH (Remote Login,
   /// `~/.ssh/authorized_keys`) is the Mac's for now, so the same pane builds in every app on Windows and Linux.
   public struct VaultRemoteSettings: View {
     @State private var vaults: Vaults
